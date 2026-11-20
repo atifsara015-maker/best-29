@@ -1,0 +1,501 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import { format, parseISO } from "date-fns";
+import { toast } from "sonner";
+import {
+  CalendarDays,
+  CheckCircle2,
+  Clock,
+  Download,
+  Droplet,
+  Loader2,
+  Phone,
+  Plus,
+  Search,
+  Trash2,
+  UserMinus,
+  Users,
+} from "lucide-react";
+
+import { supabase } from "@/integrations/supabase/client";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { cn } from "@/lib/utils";
+
+type Submission = {
+  id: string;
+  full_name: string;
+  date_of_birth: string;
+  phone: string;
+  blood_group: string;
+  photo_path: string;
+  created_at: string;
+};
+type MemberRow = { id: string; name: string; submission: Submission | null; photoUrl: string | null };
+
+const BUCKET = "member-photos";
+
+const membersQuery = queryOptions({
+  queryKey: ["admin", "members"],
+  queryFn: async (): Promise<MemberRow[]> => {
+    const { data, error } = await supabase
+      .from("members")
+      .select("id, name, submissions(id, full_name, date_of_birth, phone, blood_group, photo_path, created_at)")
+      .order("name");
+    if (error) throw new Error("Could not load members");
+    const rows = (data ?? []).map((m) => {
+      const s = m.submissions as Submission | Submission[] | null;
+      const submission = Array.isArray(s) ? (s[0] ?? null) : s;
+      return { id: m.id, name: m.name, submission };
+    });
+    const paths = rows.flatMap((r) => (r.submission ? [r.submission.photo_path] : []));
+    const urls = new Map<string, string>();
+    if (paths.length > 0) {
+      const { data: signed } = await supabase.storage.from(BUCKET).createSignedUrls(paths, 3600);
+      for (const s of signed ?? []) if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl);
+    }
+    return rows.map((r) => ({
+      ...r,
+      photoUrl: r.submission ? (urls.get(r.submission.photo_path) ?? null) : null,
+    }));
+  },
+});
+
+export const Route = createFileRoute("/_authenticated/admin/")({
+  loader: ({ context }) => context.queryClient.ensureQueryData(membersQuery),
+  component: Dashboard,
+});
+
+type Filter = "all" | "submitted" | "pending";
+
+function Dashboard() {
+  const { data: members } = useSuspenseQuery(membersQuery);
+  const [q, setQ] = useState("");
+  const [filter, setFilter] = useState<Filter>("all");
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
+
+  const total = members.length;
+  const submitted = members.filter((m) => m.submission).length;
+  const pending = total - submitted;
+  const pct = total ? Math.round((submitted / total) * 100) : 0;
+
+  const list = useMemo(() => {
+    const s = q.trim().toLowerCase();
+    return members.filter((m) => {
+      if (filter === "submitted" && !m.submission) return false;
+      if (filter === "pending" && m.submission) return false;
+      if (!s) return true;
+      return (
+        m.name.toLowerCase().includes(s) ||
+        (m.submission?.full_name.toLowerCase().includes(s) ?? false) ||
+        (m.submission?.phone.includes(s) ?? false)
+      );
+    });
+  }, [members, q, filter]);
+
+  const openMember = members.find((m) => m.id === openId) ?? null;
+
+  return (
+    <div className="space-y-5">
+      <section className="grid grid-cols-3 gap-2.5 sm:gap-4">
+        <Stat icon={Users} label="Total members" value={total} tone="navy" />
+        <Stat icon={CheckCircle2} label="Submitted" value={submitted} tone="success" />
+        <Stat icon={Clock} label="Pending" value={pending} tone="pending" />
+      </section>
+
+      <section className="rounded-2xl border bg-card p-4 shadow-card">
+        <div className="flex items-center justify-between text-sm">
+          <span className="font-medium">Collection progress</span>
+          <span className="font-semibold text-accent-foreground">{pct}%</span>
+        </div>
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
+          <div className="h-full rounded-full bg-gold-gradient transition-all" style={{ width: `${pct}%` }} />
+        </div>
+      </section>
+
+      <section className="overflow-hidden rounded-2xl border bg-card shadow-card">
+        <div className="space-y-3 border-b p-4">
+          <div className="flex gap-2">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Search name or phone"
+                className="h-11 rounded-xl pl-9 text-base"
+                aria-label="Search members"
+              />
+            </div>
+            <Button variant="outline" className="h-11 rounded-xl" onClick={() => setAddOpen(true)}>
+              <Plus /> <span className="hidden sm:inline">Add names</span>
+            </Button>
+          </div>
+          <div className="flex gap-1 rounded-xl bg-muted p-1" role="tablist">
+            {(
+              [
+                ["all", `All (${total})`],
+                ["submitted", `Submitted (${submitted})`],
+                ["pending", `Pending (${pending})`],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                role="tab"
+                aria-selected={filter === key}
+                onClick={() => setFilter(key)}
+                className={cn(
+                  "flex-1 rounded-lg px-2 py-2 text-xs font-semibold transition-colors sm:text-sm",
+                  filter === key ? "bg-card text-foreground shadow-sm" : "text-muted-foreground",
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <ul className="divide-y">
+          {list.length === 0 ? (
+            <li className="p-10 text-center text-sm text-muted-foreground">No members match.</li>
+          ) : (
+            list.map((m) => (
+              <li key={m.id}>
+                <button
+                  type="button"
+                  onClick={() => setOpenId(m.id)}
+                  className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50"
+                >
+                  <div className="grid aspect-[3/4] w-10 shrink-0 place-items-center overflow-hidden rounded-md bg-muted">
+                    {m.photoUrl ? (
+                      <img src={m.photoUrl} alt="" className="size-full object-cover" loading="lazy" />
+                    ) : (
+                      <Users className="size-4 text-muted-foreground" />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-medium">{m.name}</div>
+                    <div className="truncate text-xs text-muted-foreground">
+                      {m.submission
+                        ? `${m.submission.blood_group} · ${m.submission.phone}`
+                        : "Waiting for submission"}
+                    </div>
+                  </div>
+                  {m.submission ? (
+                    <Badge variant="success">Submitted</Badge>
+                  ) : (
+                    <Badge variant="pending">Pending</Badge>
+                  )}
+                </button>
+              </li>
+            ))
+          )}
+        </ul>
+      </section>
+
+      <MemberDialog member={openMember} onClose={() => setOpenId(null)} />
+      <AddNamesDialog open={addOpen} onOpenChange={setAddOpen} />
+    </div>
+  );
+}
+
+function Stat({
+  icon: Icon,
+  label,
+  value,
+  tone,
+}: {
+  icon: typeof Users;
+  label: string;
+  value: number;
+  tone: "navy" | "success" | "pending";
+}) {
+  return (
+    <div
+      className={cn(
+        "rounded-2xl border p-3 shadow-card sm:p-5",
+        tone === "navy" ? "border-transparent bg-navy-gradient text-navy-foreground" : "bg-card",
+      )}
+    >
+      <Icon
+        className={cn(
+          "size-5",
+          tone === "navy" && "text-gold",
+          tone === "success" && "text-success",
+          tone === "pending" && "text-pending",
+        )}
+      />
+      <div className="mt-3 font-display text-3xl font-semibold leading-none sm:text-4xl">{value}</div>
+      <div
+        className={cn(
+          "mt-1.5 text-[11px] font-medium leading-tight sm:text-sm",
+          tone === "navy" ? "text-navy-muted" : "text-muted-foreground",
+        )}
+      >
+        {label}
+      </div>
+    </div>
+  );
+}
+
+function MemberDialog({ member, onClose }: { member: MemberRow | null; onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const [confirm, setConfirm] = useState<"submission" | "member" | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const s = member?.submission ?? null;
+
+  async function refresh() {
+    await queryClient.invalidateQueries({ queryKey: ["admin", "members"] });
+  }
+
+  async function download() {
+    if (!member || !s) return;
+    setDownloading(true);
+    try {
+      const { data, error } = await supabase.storage.from(BUCKET).download(s.photo_path);
+      if (error || !data) throw error;
+      const url = URL.createObjectURL(data);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${member.name.replace(/[^\w\s-]/g, "").replace(/\s+/g, "_")}_photo.jpg`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      toast.error("Could not download the photo");
+    } finally {
+      setDownloading(false);
+    }
+  }
+
+  async function doDelete() {
+    if (!member || !confirm) return;
+    setBusy(true);
+    try {
+      if (s) {
+        await supabase.storage.from(BUCKET).remove([s.photo_path]);
+        const { error } = await supabase.from("submissions").delete().eq("id", s.id);
+        if (error) throw error;
+      }
+      if (confirm === "member") {
+        const { error } = await supabase.from("members").delete().eq("id", member.id);
+        if (error) throw error;
+      }
+      toast.success(confirm === "member" ? "Member removed from the list" : "Submission deleted");
+      setConfirm(null);
+      onClose();
+      await refresh();
+    } catch {
+      toast.error("Could not delete. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <Dialog open={!!member} onOpenChange={(o) => !o && onClose()}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl sm:max-w-md">
+          {member ? (
+            <>
+              <DialogHeader className="text-left">
+                <DialogTitle className="font-display text-xl">{member.name}</DialogTitle>
+                <DialogDescription>
+                  {s
+                    ? `Submitted ${format(parseISO(s.created_at), "d MMM yyyy, h:mm a")}`
+                    : "This member hasn't submitted yet."}
+                </DialogDescription>
+              </DialogHeader>
+
+              {s ? (
+                <div className="space-y-4">
+                  <div className="mx-auto aspect-[3/4] w-44 overflow-hidden rounded-xl border-2 border-gold/50 bg-muted shadow-card">
+                    {member.photoUrl ? (
+                      <img src={member.photoUrl} alt={`Photo of ${s.full_name}`} className="size-full object-cover" />
+                    ) : null}
+                  </div>
+                  <dl className="divide-y rounded-xl border">
+                    <Detail label="Full name" value={s.full_name} />
+                    <Detail
+                      label="Date of birth"
+                      value={format(parseISO(s.date_of_birth), "d MMMM yyyy")}
+                      icon={CalendarDays}
+                    />
+                    <Detail label="Phone" value={s.phone} icon={Phone} href={`tel:${s.phone}`} />
+                    <Detail label="Blood group" value={s.blood_group} icon={Droplet} />
+                  </dl>
+                </div>
+              ) : null}
+
+              <DialogFooter className="flex-col gap-2 sm:flex-col">
+                {s ? (
+                  <>
+                    <Button variant="navy" className="h-11 w-full" onClick={download} disabled={downloading}>
+                      {downloading ? <Loader2 className="animate-spin" /> : <Download />} Download photo
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="h-11 w-full text-destructive hover:text-destructive"
+                      onClick={() => setConfirm("submission")}
+                    >
+                      <Trash2 /> Delete submission
+                    </Button>
+                  </>
+                ) : (
+                  <Button
+                    variant="outline"
+                    className="h-11 w-full text-destructive hover:text-destructive"
+                    onClick={() => setConfirm("member")}
+                  >
+                    <UserMinus /> Remove name from list
+                  </Button>
+                )}
+              </DialogFooter>
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)}>
+        <AlertDialogContent className="rounded-2xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {confirm === "member" ? "Remove this name?" : "Delete this submission?"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirm === "member"
+                ? `${member?.name ?? "This member"} will no longer appear in the member search.`
+                : `The photo and details for ${member?.name ?? "this member"} will be permanently deleted. They will be able to submit again.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                void doDelete();
+              }}
+              disabled={busy}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {busy ? <Loader2 className="animate-spin" /> : null} Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}
+
+function Detail({
+  label,
+  value,
+  icon: Icon,
+  href,
+}: {
+  label: string;
+  value: string;
+  icon?: typeof Users;
+  href?: string;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3 px-4 py-3">
+      <dt className="flex items-center gap-2 text-sm text-muted-foreground">
+        {Icon ? <Icon className="size-4 text-gold" /> : null}
+        {label}
+      </dt>
+      <dd className="text-right text-sm font-semibold">
+        {href ? (
+          <a href={href} className="text-primary underline-offset-4 hover:underline">
+            {value}
+          </a>
+        ) : (
+          value
+        )}
+      </dd>
+    </div>
+  );
+}
+
+function AddNamesDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+  const queryClient = useQueryClient();
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function save() {
+    const names = Array.from(
+      new Set(
+        text
+          .split("\n")
+          .map((n) => n.trim().replace(/\s+/g, " "))
+          .filter((n) => n.length > 0 && n.length <= 120),
+      ),
+    );
+    if (names.length === 0) {
+      toast.error("Enter at least one name");
+      return;
+    }
+    setBusy(true);
+    const { error } = await supabase
+      .from("members")
+      .upsert(
+        names.map((name) => ({ name })),
+        { onConflict: "name", ignoreDuplicates: true },
+      );
+    setBusy(false);
+    if (error) {
+      toast.error("Could not add names");
+      return;
+    }
+    toast.success(`${names.length} name${names.length > 1 ? "s" : ""} added`);
+    setText("");
+    onOpenChange(false);
+    await queryClient.invalidateQueries({ queryKey: ["admin", "members"] });
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="rounded-2xl sm:max-w-md">
+        <DialogHeader className="text-left">
+          <DialogTitle className="font-display text-xl">Add member names</DialogTitle>
+          <DialogDescription>One name per line. Existing names are skipped.</DialogDescription>
+        </DialogHeader>
+        <Textarea
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          rows={8}
+          placeholder={"Rahim Uddin\nKarima Begum"}
+          className="rounded-xl text-base"
+        />
+        <DialogFooter>
+          <Button variant="navy" className="h-11 w-full" onClick={save} disabled={busy}>
+            {busy ? <Loader2 className="animate-spin" /> : <Plus />} Add names
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
