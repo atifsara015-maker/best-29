@@ -28,3 +28,13 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+<!-- AGENT-MEMORY:BEGIN -->
+## Architecture rules
+- Member submissions go through the `submitMemberInfo` server function (validated with zod, writes via service role); there is no anon insert/select policy on `submissions` or storage, so private data never reaches public clients.
+- The public portal reads names only via the `get_roster()` security-definer RPC (id, name, submitted flag); never expose `members`/`submissions` tables to `anon`.
+- Admin access = row in `public.user_roles` with role `admin`, checked by `has_role()` in RLS and in `/_authenticated/admin` beforeLoad; admin-account management uses `requireSupabaseAuth` server functions that re-check the role before using the service-role client.
+- Public sign-up is disabled; admin accounts are created only by the first-admin setup (allowed only while zero admins exist) or by an existing admin.
+- Photos are cropped/compressed client-side to 600x800 JPEG and stored in the private `member-photos` bucket; admins view them via signed URLs.
+- Shared form rules live in `src/lib/validation.ts` (covered by `src/test/validation.test.ts`).
+<!-- AGENT-MEMORY:END -->
