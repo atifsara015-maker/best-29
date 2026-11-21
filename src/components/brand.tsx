@@ -7,7 +7,7 @@ export function Crest({ className }: { className?: string }) {
       <img
         src={BRAND_LOGO_URL}
         alt="BEST29"
-        className={cn("size-11 rounded-xl bg-card object-contain p-0.5 shadow-crimson", className)}
+        className={cn("size-12 shrink-0 rounded-xl bg-card object-contain p-1", className)}
       />
     );
   }

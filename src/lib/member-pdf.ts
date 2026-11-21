@@ -33,11 +33,11 @@ export async function buildMemberPdf(d: MemberPdfData): Promise<Blob> {
   const M = 48;
 
   // Header band
-  const headerH = 118;
+  const headerH = 132;
   page.drawRectangle({ x: 0, y: height - headerH, width, height: headerH, color: BLUE });
   page.drawRectangle({ x: 0, y: height - headerH - 5, width, height: 5, color: RED });
 
-  const logoSize = 62;
+  const logoSize = 92;
   const logoX = M;
   const logoY = height - headerH / 2 - logoSize / 2;
   let logoDrawn = false;
@@ -70,8 +70,8 @@ export async function buildMemberPdf(d: MemberPdfData): Promise<Blob> {
   }
 
   const titleX = logoX + logoSize + 18;
-  page.drawText("BEST29", { x: titleX, y: height - 58, size: 26, font: bold, color: WHITE });
-  page.drawText("MEMBER DETAILS", { x: titleX, y: height - 80, size: 10.5, font: bold, color: rgb(0.8, 0.85, 0.95) });
+  page.drawText("BEST29", { x: titleX, y: height - 62, size: 28, font: bold, color: WHITE });
+  page.drawText("MEMBER DETAILS", { x: titleX, y: height - 86, size: 11, font: bold, color: rgb(0.8, 0.85, 0.95) });
 
   // Photo
   const top = height - headerH - 40;
