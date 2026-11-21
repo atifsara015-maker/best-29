@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { format, parseISO } from "date-fns";
 import { toast } from "sonner";
 import {
@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Clock,
   Download,
+  FileText,
   Droplet,
   Loader2,
   Phone,
@@ -42,6 +43,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
+import { buildMemberPdf, downloadBlob } from "@/lib/member-pdf";
 
 type Submission = {
   id: string;
@@ -120,7 +122,7 @@ function Dashboard() {
   return (
     <div className="space-y-5">
       <section className="grid grid-cols-3 gap-2.5 sm:gap-4">
-        <Stat icon={Users} label="Total members" value={total} tone="navy" />
+        <Stat icon={Users} label="Total members" value={total} tone="brand" />
         <Stat icon={CheckCircle2} label="Submitted" value={submitted} tone="success" />
         <Stat icon={Clock} label="Pending" value={pending} tone="pending" />
       </section>
@@ -131,7 +133,7 @@ function Dashboard() {
           <span className="font-semibold text-accent-foreground">{pct}%</span>
         </div>
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
-          <div className="h-full rounded-full bg-gold-gradient transition-all" style={{ width: `${pct}%` }} />
+          <div className="h-full rounded-full bg-crimson-gradient transition-all" style={{ width: `${pct}%` }} />
         </div>
       </section>
 
@@ -229,19 +231,19 @@ function Stat({
   icon: typeof Users;
   label: string;
   value: number;
-  tone: "navy" | "success" | "pending";
+  tone: "brand" | "success" | "pending";
 }) {
   return (
     <div
       className={cn(
         "rounded-2xl border p-3 shadow-card sm:p-5",
-        tone === "navy" ? "border-transparent bg-navy-gradient text-navy-foreground" : "bg-card",
+        tone === "brand" ? "border-transparent bg-brand-gradient text-brand-foreground" : "bg-card",
       )}
     >
       <Icon
         className={cn(
           "size-5",
-          tone === "navy" && "text-gold",
+          tone === "brand" && "text-crimson-light",
           tone === "success" && "text-success",
           tone === "pending" && "text-pending",
         )}
@@ -250,7 +252,7 @@ function Stat({
       <div
         className={cn(
           "mt-1.5 text-[11px] font-medium leading-tight sm:text-sm",
-          tone === "navy" ? "text-navy-muted" : "text-muted-foreground",
+          tone === "brand" ? "text-brand-muted" : "text-muted-foreground",
         )}
       >
         {label}
@@ -265,6 +267,41 @@ function MemberDialog({ member, onClose }: { member: MemberRow | null; onClose: 
   const [busy, setBusy] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const s = member?.submission ?? null;
+  const [pdf, setPdf] = useState<Blob | null>(null);
+  const [pdfError, setPdfError] = useState(false);
+
+  // Prepare the PDF as soon as the details open, so the download click runs instantly
+  // (mobile browsers ignore downloads triggered after a long wait).
+  useEffect(() => {
+    setPdf(null);
+    setPdfError(false);
+    if (!member || !s) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const { data: photo } = await supabase.storage.from(BUCKET).download(s.photo_path);
+        const blob = await buildMemberPdf({
+          fullName: s.full_name,
+          dateOfBirth: format(parseISO(s.date_of_birth), "d MMMM yyyy"),
+          phone: s.phone,
+          bloodGroup: s.blood_group,
+          submittedAt: format(parseISO(s.created_at), "d MMM yyyy, h:mm a"),
+          photo: photo ? await photo.arrayBuffer() : null,
+        });
+        if (!cancelled) setPdf(blob);
+      } catch {
+        if (!cancelled) setPdfError(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [member, s]);
+
+  function downloadPdf() {
+    if (!member || !pdf) return;
+    downloadBlob(pdf, `${member.name.replace(/[^\w\s-]/g, "").replace(/\s+/g, "_")}_BEST29_details.pdf`);
+  }
 
   async function refresh() {
     await queryClient.invalidateQueries({ queryKey: ["admin", "members"] });
@@ -332,7 +369,7 @@ function MemberDialog({ member, onClose }: { member: MemberRow | null; onClose: 
 
               {s ? (
                 <div className="space-y-4">
-                  <div className="mx-auto aspect-[3/4] w-44 overflow-hidden rounded-xl border-2 border-gold/50 bg-muted shadow-card">
+                  <div className="mx-auto aspect-[3/4] w-44 overflow-hidden rounded-xl border-2 border-crimson/50 bg-muted shadow-card">
                     {member.photoUrl ? (
                       <img src={member.photoUrl} alt={`Photo of ${s.full_name}`} className="size-full object-cover" />
                     ) : null}
@@ -353,7 +390,11 @@ function MemberDialog({ member, onClose }: { member: MemberRow | null; onClose: 
               <DialogFooter className="flex-col gap-2 sm:flex-col">
                 {s ? (
                   <>
-                    <Button variant="navy" className="h-11 w-full" onClick={download} disabled={downloading}>
+                    <Button variant="crimson" className="h-11 w-full" onClick={downloadPdf} disabled={!pdf}>
+                      {pdf || pdfError ? <FileText /> : <Loader2 className="animate-spin" />}
+                      {pdfError ? "PDF unavailable" : pdf ? "Download Member Details" : "Preparing PDF…"}
+                    </Button>
+                    <Button variant="brand" className="h-11 w-full" onClick={download} disabled={downloading}>
                       {downloading ? <Loader2 className="animate-spin" /> : <Download />} Download photo
                     </Button>
                     <Button
@@ -424,7 +465,7 @@ function Detail({
   return (
     <div className="flex items-center justify-between gap-3 px-4 py-3">
       <dt className="flex items-center gap-2 text-sm text-muted-foreground">
-        {Icon ? <Icon className="size-4 text-gold" /> : null}
+        {Icon ? <Icon className="size-4 text-crimson" /> : null}
         {label}
       </dt>
       <dd className="text-right text-sm font-semibold">
@@ -491,7 +532,7 @@ function AddNamesDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
           className="rounded-xl text-base"
         />
         <DialogFooter>
-          <Button variant="navy" className="h-11 w-full" onClick={save} disabled={busy}>
+          <Button variant="brand" className="h-11 w-full" onClick={save} disabled={busy}>
             {busy ? <Loader2 className="animate-spin" /> : <Plus />} Add names
           </Button>
         </DialogFooter>

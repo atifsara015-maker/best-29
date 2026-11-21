@@ -68,15 +68,15 @@ function PortalPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="bg-navy-gradient text-navy-foreground">
+      <header className="bg-brand-gradient text-brand-foreground">
         <div className="mx-auto max-w-xl px-5 pb-24 pt-[max(1.25rem,env(safe-area-inset-top))]">
           <Wordmark subtitle="Member Portal" />
           <div className="mt-8 animate-rise">
-            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-gold">Welcome, member</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-crimson-light">Welcome, member</p>
             <h1 className="mt-2 text-[2rem] font-semibold leading-[1.1] sm:text-4xl">
               {selected ? "Your details" : doneName ? "All done" : "Find your name"}
             </h1>
-            <p className="mt-3 max-w-sm text-sm leading-relaxed text-navy-muted">
+            <p className="mt-3 max-w-sm text-sm leading-relaxed text-brand-muted">
               {selected
                 ? "Add your passport-size photo and a few details. It only takes a minute."
                 : doneName
@@ -84,14 +84,14 @@ function PortalPage() {
                   : "Search for your registered name, select it, and submit your information securely."}
             </p>
           </div>
-          <div className="gold-rule mt-7 opacity-60" />
-          <div className="mt-4 flex items-center gap-4 text-xs text-navy-muted">
+          <div className="crimson-rule mt-7 opacity-60" />
+          <div className="mt-4 flex items-center gap-4 text-xs text-brand-muted">
             <span>
-              <strong className="font-semibold text-navy-foreground">{roster.length}</strong> registered
+              <strong className="font-semibold text-brand-foreground">{roster.length}</strong> registered
             </span>
-            <span className="size-1 rounded-full bg-gold/70" />
+            <span className="size-1 rounded-full bg-crimson-light" />
             <span>
-              <strong className="font-semibold text-navy-foreground">{submittedCount}</strong> submitted
+              <strong className="font-semibold text-brand-foreground">{submittedCount}</strong> submitted
             </span>
           </div>
         </div>
@@ -122,7 +122,7 @@ function PortalPage() {
 
         <div className="mt-8 flex flex-col items-center gap-3 text-center text-xs text-muted-foreground">
           <p className="flex items-center gap-1.5">
-            <Lock className="size-3.5 text-gold" />
+            <Lock className="size-3.5 text-crimson" />
             Your information is visible only to Best29 administrators.
           </p>
           <Link to="/auth" className="font-medium text-primary underline-offset-4 hover:underline">
@@ -175,7 +175,7 @@ function NameSearch({ roster, onSelect }: { roster: RosterEntry[]; onSelect: (m:
                 <span
                   className={cn(
                     "grid size-10 shrink-0 place-items-center rounded-full text-sm font-semibold",
-                    m.submitted ? "bg-success-soft text-success" : "bg-gold-soft text-accent-foreground",
+                    m.submitted ? "bg-success-soft text-success" : "bg-crimson-soft text-accent-foreground",
                   )}
                 >
                   {m.submitted ? <Check className="size-4" /> : initials(m.name)}
@@ -281,7 +281,7 @@ function MemberForm({
         <ArrowLeft className="size-4" /> Not you? Change name
       </button>
       <div className="mt-3 flex items-center gap-2">
-        <ShieldCheck className="size-5 text-gold" />
+        <ShieldCheck className="size-5 text-crimson" />
         <h2 className="text-xl font-semibold">{member.name}</h2>
       </div>
 
@@ -293,9 +293,9 @@ function MemberForm({
             type="button"
             onClick={() => fileRef.current?.click()}
             className={cn(
-              "relative grid aspect-[3/4] w-28 shrink-0 place-items-center overflow-hidden rounded-xl border-2 border-dashed bg-muted/50 transition-colors hover:border-gold",
+              "relative grid aspect-[3/4] w-28 shrink-0 place-items-center overflow-hidden rounded-xl border-2 border-dashed bg-muted/50 transition-colors hover:border-crimson",
               errors.photo ? "border-destructive" : "border-input",
-              photo && "border-solid border-gold",
+              photo && "border-solid border-crimson",
             )}
             aria-label={photo ? "Change photo" : "Upload photo"}
           >
@@ -402,11 +402,11 @@ function MemberForm({
                 className={cn(
                   "flex h-12 items-center justify-center gap-1 rounded-xl border text-sm font-semibold transition-all",
                   bloodGroup === g
-                    ? "border-navy bg-navy text-navy-foreground shadow-sm"
-                    : "border-input bg-background hover:border-gold",
+                    ? "border-brand bg-brand text-brand-foreground shadow-sm"
+                    : "border-input bg-background hover:border-crimson",
                 )}
               >
-                <Droplet className={cn("size-3.5", bloodGroup === g ? "text-gold" : "text-destructive/70")} />
+                <Droplet className={cn("size-3.5", bloodGroup === g ? "text-crimson-light" : "text-destructive/70")} />
                 {g}
               </button>
             ))}
@@ -415,7 +415,7 @@ function MemberForm({
         </div>
       </div>
 
-      <Button type="submit" variant="gold" size="xl" className="mt-8 w-full" disabled={submitting || processing}>
+      <Button type="submit" variant="crimson" size="xl" className="mt-8 w-full" disabled={submitting || processing}>
         {submitting ? <Loader2 className="animate-spin" /> : <Check />}
         {submitting ? "Submitting…" : "Submit my information"}
       </Button>
@@ -451,8 +451,8 @@ function Field({
 function SuccessCard({ name, onBack }: { name: string; onBack: () => void }) {
   return (
     <section className="animate-rise rounded-2xl border bg-card p-8 text-center shadow-card">
-      <div className="mx-auto grid size-16 place-items-center rounded-full bg-gold-gradient shadow-gold">
-        <Check className="size-8 text-gold-foreground" strokeWidth={2.5} />
+      <div className="mx-auto grid size-16 place-items-center rounded-full bg-crimson-gradient shadow-crimson">
+        <Check className="size-8 text-crimson-foreground" strokeWidth={2.5} />
       </div>
       <h2 className="mt-5 text-2xl font-semibold">Thank you, {name.split(" ")[0]}</h2>
       <p className="mx-auto mt-2 max-w-xs text-sm text-muted-foreground">

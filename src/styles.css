@@ -8,7 +8,7 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Best29 design system: deep navy, clean white, subtle gold. */
+/* BEST29 design system: deep blue (#173B83), red (#C62828), white backgrounds. */
 
 @theme inline {
   --font-display: "Fraunces", ui-serif, Georgia, serif;
@@ -41,13 +41,14 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-ring-offset-background: var(--background);
-  --color-gold: var(--gold);
-  --color-gold-foreground: var(--gold-foreground);
-  --color-gold-soft: var(--gold-soft);
-  --color-navy: var(--navy);
-  --color-navy-deep: var(--navy-deep);
-  --color-navy-foreground: var(--navy-foreground);
-  --color-navy-muted: var(--navy-muted);
+  --color-crimson: var(--crimson);
+  --color-crimson-foreground: var(--crimson-foreground);
+  --color-crimson-soft: var(--crimson-soft);
+  --color-crimson-light: var(--crimson-light);
+  --color-brand: var(--brand);
+  --color-brand-deep: var(--brand-deep);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-muted: var(--brand-muted);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-pending: var(--pending);
@@ -69,57 +70,59 @@
 
 :root {
   --radius: 0.875rem;
-  --background: oklch(0.982 0.005 250);
-  --foreground: oklch(0.22 0.055 262);
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.24 0.05 262);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.22 0.055 262);
+  --card-foreground: oklch(0.24 0.05 262);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.22 0.055 262);
-  --primary: oklch(0.27 0.08 263);
-  --primary-foreground: oklch(0.99 0.003 250);
-  --secondary: oklch(0.955 0.01 255);
-  --secondary-foreground: oklch(0.27 0.08 263);
-  --muted: oklch(0.962 0.007 255);
-  --muted-foreground: oklch(0.52 0.03 260);
-  --accent: oklch(0.955 0.03 85);
-  --accent-foreground: oklch(0.32 0.06 263);
-  --destructive: oklch(0.56 0.2 25);
-  --destructive-foreground: oklch(0.99 0.003 250);
-  --border: oklch(0.915 0.012 255);
-  --input: oklch(0.89 0.014 255);
-  --ring: oklch(0.74 0.11 82);
+  --popover-foreground: oklch(0.24 0.05 262);
+  --primary: oklch(0.373 0.128 262.2);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.965 0.012 260);
+  --secondary-foreground: oklch(0.373 0.128 262.2);
+  --muted: oklch(0.97 0.008 260);
+  --muted-foreground: oklch(0.5 0.03 260);
+  --accent: oklch(0.965 0.02 25);
+  --accent-foreground: oklch(0.373 0.128 262.2);
+  --destructive: oklch(0.539 0.194 26.7);
+  --destructive-foreground: oklch(1 0 0);
+  --border: oklch(0.92 0.012 260);
+  --input: oklch(0.89 0.015 260);
+  --ring: oklch(0.55 0.14 262);
 
-  --gold: oklch(0.79 0.115 82);
-  --gold-foreground: oklch(0.22 0.055 262);
-  --gold-soft: oklch(0.95 0.035 85);
-  --navy: oklch(0.25 0.075 263);
-  --navy-deep: oklch(0.17 0.055 265);
-  --navy-foreground: oklch(0.98 0.004 250);
-  --navy-muted: oklch(0.78 0.03 258);
+  /* Brand blue #173B83 and red #C62828 */
+  --brand: oklch(0.373 0.128 262.2);
+  --brand-deep: oklch(0.303 0.106 262.7);
+  --brand-foreground: oklch(1 0 0);
+  --brand-muted: oklch(0.84 0.04 262);
+  --crimson: oklch(0.539 0.194 26.7);
+  --crimson-foreground: oklch(1 0 0);
+  --crimson-soft: oklch(0.965 0.02 25);
+  --crimson-light: oklch(0.72 0.15 25);
   --success: oklch(0.55 0.12 160);
   --success-soft: oklch(0.95 0.035 160);
   --pending: oklch(0.6 0.12 65);
   --pending-soft: oklch(0.96 0.04 80);
 
-  --gradient-navy: radial-gradient(120% 90% at 85% -10%, oklch(0.36 0.09 262) 0%, transparent 55%),
-    linear-gradient(165deg, var(--navy) 0%, var(--navy-deep) 100%);
-  --gradient-gold: linear-gradient(135deg, oklch(0.85 0.1 88) 0%, var(--gold) 50%, oklch(0.7 0.12 75) 100%);
-  --shadow-card: 0 1px 2px oklch(0.22 0.055 262 / 0.04), 0 12px 32px -12px oklch(0.22 0.055 262 / 0.18);
-  --shadow-gold: 0 10px 24px -10px oklch(0.7 0.12 75 / 0.6);
+  --gradient-brand: radial-gradient(120% 90% at 85% -10%, oklch(0.45 0.13 262) 0%, transparent 55%),
+    linear-gradient(165deg, var(--brand) 0%, var(--brand-deep) 100%);
+  --gradient-crimson: linear-gradient(135deg, oklch(0.58 0.2 27) 0%, var(--crimson) 55%, oklch(0.48 0.18 26) 100%);
+  --shadow-card: 0 1px 2px oklch(0.24 0.05 262 / 0.04), 0 12px 32px -12px oklch(0.24 0.05 262 / 0.16);
+  --shadow-crimson: 0 10px 24px -10px oklch(0.539 0.194 26.7 / 0.55);
 
-  --chart-1: oklch(0.79 0.115 82);
-  --chart-2: oklch(0.27 0.08 263);
+  --chart-1: oklch(0.539 0.194 26.7);
+  --chart-2: oklch(0.373 0.128 262.2);
   --chart-3: oklch(0.55 0.12 160);
   --chart-4: oklch(0.6 0.12 65);
-  --chart-5: oklch(0.52 0.03 260);
-  --sidebar: oklch(0.982 0.005 250);
-  --sidebar-foreground: oklch(0.22 0.055 262);
-  --sidebar-primary: oklch(0.27 0.08 263);
-  --sidebar-primary-foreground: oklch(0.99 0.003 250);
-  --sidebar-accent: oklch(0.955 0.01 255);
-  --sidebar-accent-foreground: oklch(0.27 0.08 263);
-  --sidebar-border: oklch(0.915 0.012 255);
-  --sidebar-ring: oklch(0.74 0.11 82);
+  --chart-5: oklch(0.5 0.03 260);
+  --sidebar: oklch(1 0 0);
+  --sidebar-foreground: oklch(0.24 0.05 262);
+  --sidebar-primary: oklch(0.373 0.128 262.2);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.965 0.012 260);
+  --sidebar-accent-foreground: oklch(0.373 0.128 262.2);
+  --sidebar-border: oklch(0.92 0.012 260);
+  --sidebar-ring: oklch(0.55 0.14 262);
 }
 
 @layer base {
@@ -141,29 +144,29 @@
   }
 }
 
-@utility bg-navy-gradient {
-  background: var(--gradient-navy);
+@utility bg-brand-gradient {
+  background: var(--gradient-brand);
 }
 
-@utility bg-gold-gradient {
-  background: var(--gradient-gold);
+@utility bg-crimson-gradient {
+  background: var(--gradient-crimson);
 }
 
 @utility shadow-card {
   box-shadow: var(--shadow-card);
 }
 
-@utility shadow-gold {
-  box-shadow: var(--shadow-gold);
+@utility shadow-crimson {
+  box-shadow: var(--shadow-crimson);
 }
 
-@utility gold-rule {
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+@utility crimson-rule {
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--crimson), transparent);
 }
 
-@utility text-gold-gradient {
-  background: var(--gradient-gold);
+@utility text-crimson-gradient {
+  background: var(--gradient-crimson);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

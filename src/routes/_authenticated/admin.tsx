@@ -47,18 +47,18 @@ function AdminLayout() {
   }
 
   const tab =
-    "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-navy-muted transition-colors hover:text-navy-foreground";
-  const active = "bg-navy-foreground/10 text-navy-foreground";
+    "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-brand-muted transition-colors hover:text-brand-foreground";
+  const active = "bg-brand-foreground/10 text-brand-foreground";
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-30 bg-navy-gradient text-navy-foreground shadow-card">
+      <header className="sticky top-0 z-30 bg-brand-gradient text-brand-foreground shadow-card">
         <div className="mx-auto max-w-5xl px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
           <div className="flex items-center justify-between gap-3">
             <Wordmark subtitle="Admin" />
             <div className="flex items-center gap-2">
-              <span className="hidden text-xs text-navy-muted sm:inline">{adminEmail}</span>
-              <Button variant="navy-ghost" size="icon" onClick={signOut} aria-label="Sign out">
+              <span className="hidden text-xs text-brand-muted sm:inline">{adminEmail}</span>
+              <Button variant="brand-ghost" size="icon" onClick={signOut} aria-label="Sign out">
                 <LogOut />
               </Button>
             </div>
@@ -72,7 +72,7 @@ function AdminLayout() {
             </Link>
           </nav>
         </div>
-        <div className="gold-rule opacity-50" />
+        <div className="crimson-rule opacity-50" />
       </header>
       <main className="mx-auto max-w-5xl px-4 py-5">
         <Outlet />

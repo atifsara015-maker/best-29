@@ -80,21 +80,21 @@ function AuthPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-navy-gradient text-navy-foreground">
+    <div className="flex min-h-screen flex-col bg-brand-gradient text-brand-foreground">
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-10 pt-[max(1.25rem,env(safe-area-inset-top))]">
         <div className="flex items-center justify-between">
           <Wordmark subtitle="Administration" />
           <Link
             to="/"
-            className="flex items-center gap-1 text-sm text-navy-muted hover:text-navy-foreground"
+            className="flex items-center gap-1 text-sm text-brand-muted hover:text-brand-foreground"
           >
             <ArrowLeft className="size-4" /> Portal
           </Link>
         </div>
 
         <div className="my-auto pt-10">
-          <div className="animate-rise rounded-2xl border border-gold/25 bg-card p-6 text-card-foreground shadow-card">
-            <div className="grid size-12 place-items-center rounded-xl bg-gold-soft">
+          <div className="animate-rise rounded-2xl border border-crimson/25 bg-card p-6 text-card-foreground shadow-card">
+            <div className="grid size-12 place-items-center rounded-xl bg-crimson-soft">
               <KeyRound className="size-6 text-accent-foreground" />
             </div>
             <h1 className="mt-4 text-2xl font-semibold">
@@ -138,7 +138,7 @@ function AuthPage() {
                   required
                 />
               </div>
-              <Button type="submit" variant="navy" size="xl" className="w-full" disabled={busy}>
+              <Button type="submit" variant="brand" size="xl" className="w-full" disabled={busy}>
                 {busy ? <Loader2 className="animate-spin" /> : null}
                 {mode === "setup" ? "Create admin & sign in" : "Sign in"}
               </Button>

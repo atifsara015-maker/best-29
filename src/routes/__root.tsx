@@ -78,7 +78,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { name: "theme-color", content: "#141c3a" },
+      { name: "theme-color", content: "#173B83" },
       { title: "Best29 Member Portal" },
       { name: "description", content: "The official Best29 member portal." },
       { property: "og:title", content: "Best29 Member Portal" },

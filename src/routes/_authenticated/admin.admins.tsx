@@ -112,13 +112,13 @@ function AdminsPage() {
         <ul className="divide-y">
           {admins.map((a) => (
             <li key={a.userId} className="flex items-center gap-3 px-4 py-3.5">
-              <div className="grid size-10 shrink-0 place-items-center rounded-full bg-gold-soft">
+              <div className="grid size-10 shrink-0 place-items-center rounded-full bg-crimson-soft">
                 <ShieldCheck className="size-5 text-accent-foreground" />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <span className="truncate font-medium">{a.email}</span>
-                  {a.isYou ? <Badge variant="gold">You</Badge> : null}
+                  {a.isYou ? <Badge variant="crimson">You</Badge> : null}
                 </div>
                 <div className="text-xs text-muted-foreground">
                   Added {format(parseISO(a.addedAt), "d MMM yyyy")}
@@ -142,7 +142,7 @@ function AdminsPage() {
 
       <section className="rounded-2xl border bg-card p-5 shadow-card">
         <h2 className="flex items-center gap-2 text-lg font-semibold">
-          <UserPlus className="size-5 text-gold" /> Add an administrator
+          <UserPlus className="size-5 text-crimson" /> Add an administrator
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Create their login and share the password with them privately.
@@ -172,7 +172,7 @@ function AdminsPage() {
               required
             />
           </div>
-          <Button type="submit" variant="navy" className="h-11 w-full" disabled={busy}>
+          <Button type="submit" variant="brand" className="h-11 w-full" disabled={busy}>
             {busy ? <Loader2 className="animate-spin" /> : <UserPlus />} Add administrator
           </Button>
         </form>

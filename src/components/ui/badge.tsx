@@ -16,7 +16,7 @@ const badgeVariants = cva(
         outline: "text-foreground",
         success: "border-transparent bg-success-soft text-success",
         pending: "border-transparent bg-pending-soft text-pending",
-        gold: "border-gold/40 bg-gold-soft text-accent-foreground",
+        crimson: "border-crimson/40 bg-crimson-soft text-accent-foreground",
       },
     },
     defaultVariants: {
