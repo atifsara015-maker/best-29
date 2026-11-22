@@ -99,7 +99,7 @@ function PortalPage() {
 
       <main className="mx-auto -mt-16 max-w-xl px-4 pb-10">
         {doneName ? (
-          <SuccessCard name={doneName} onBack={() => setDoneName(null)} />
+          <SuccessCard onBack={() => setDoneName(null)} />
         ) : selected ? (
           <MemberForm
             member={selected}
@@ -448,15 +448,15 @@ function Field({
   );
 }
 
-function SuccessCard({ name, onBack }: { name: string; onBack: () => void }) {
+function SuccessCard({ onBack }: { onBack: () => void }) {
   return (
     <section className="animate-rise rounded-2xl border bg-card p-8 text-center shadow-card">
       <div className="mx-auto grid size-16 place-items-center rounded-full bg-crimson-gradient shadow-crimson">
         <Check className="size-8 text-crimson-foreground" strokeWidth={2.5} />
       </div>
-      <h2 className="mt-5 text-2xl font-semibold">Thank you, {name.split(" ")[0]}</h2>
+      <h2 className="mt-5 text-2xl font-semibold">Submission received</h2>
       <p className="mx-auto mt-2 max-w-xs text-sm text-muted-foreground">
-        Your information has been submitted securely to Best29.
+        Your information has been submitted securely to Best29. No further action is needed.
       </p>
       <Button variant="outline" className="mt-6" onClick={onBack}>
         Back to member list

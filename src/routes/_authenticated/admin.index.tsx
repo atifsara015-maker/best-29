@@ -1,16 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { format, parseISO } from "date-fns";
 import { toast } from "sonner";
 import {
   CalendarDays,
+  Camera,
   CheckCircle2,
   Clock,
-  Download,
   FileText,
   Droplet,
   Loader2,
+  Pencil,
   Phone,
   Plus,
   Search,
@@ -44,6 +46,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
 import { buildMemberPdf, downloadBlob } from "@/lib/member-pdf";
+import { Label } from "@/components/ui/label";
+import { updateSubmission } from "@/lib/admin.functions";
+import { BLOOD_GROUPS, memberInfoSchema, type BloodGroup } from "@/lib/validation";
+import { toPassportJpeg } from "@/lib/photo";
 
 type Submission = {
   id: string;
@@ -265,7 +271,7 @@ function MemberDialog({ member, onClose }: { member: MemberRow | null; onClose: 
   const queryClient = useQueryClient();
   const [confirm, setConfirm] = useState<"submission" | "member" | null>(null);
   const [busy, setBusy] = useState(false);
-  const [downloading, setDownloading] = useState(false);
+  const [editing, setEditing] = useState(false);
   const s = member?.submission ?? null;
   const [pdf, setPdf] = useState<Blob | null>(null);
   const [pdfError, setPdfError] = useState(false);
@@ -305,27 +311,6 @@ function MemberDialog({ member, onClose }: { member: MemberRow | null; onClose: 
 
   async function refresh() {
     await queryClient.invalidateQueries({ queryKey: ["admin", "members"] });
-  }
-
-  async function download() {
-    if (!member || !s) return;
-    setDownloading(true);
-    try {
-      const { data, error } = await supabase.storage.from(BUCKET).download(s.photo_path);
-      if (error || !data) throw error;
-      const url = URL.createObjectURL(data);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${member.name.replace(/[^\w\s-]/g, "").replace(/\s+/g, "_")}_photo.jpg`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch {
-      toast.error("Could not download the photo");
-    } finally {
-      setDownloading(false);
-    }
   }
 
   async function doDelete() {
@@ -394,8 +379,8 @@ function MemberDialog({ member, onClose }: { member: MemberRow | null; onClose: 
                       {pdf || pdfError ? <FileText /> : <Loader2 className="animate-spin" />}
                       {pdfError ? "PDF unavailable" : pdf ? "Download Member Details" : "Preparing PDF…"}
                     </Button>
-                    <Button variant="brand" className="h-11 w-full" onClick={download} disabled={downloading}>
-                      {downloading ? <Loader2 className="animate-spin" /> : <Download />} Download photo
+                    <Button variant="brand" className="h-11 w-full" onClick={() => setEditing(true)}>
+                      <Pencil /> Edit Member Details
                     </Button>
                     <Button
                       variant="outline"
@@ -419,6 +404,18 @@ function MemberDialog({ member, onClose }: { member: MemberRow | null; onClose: 
           ) : null}
         </DialogContent>
       </Dialog>
+
+      {member && s ? (
+        <EditSubmissionDialog
+          key={s.id + s.photo_path + String(editing)}
+          open={editing}
+          onOpenChange={setEditing}
+          memberName={member.name}
+          submission={s}
+          photoUrl={member.photoUrl}
+          onSaved={refresh}
+        />
+      ) : null}
 
       <AlertDialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)}>
         <AlertDialogContent className="rounded-2xl">
@@ -448,6 +445,248 @@ function MemberDialog({ member, onClose }: { member: MemberRow | null; onClose: 
         </AlertDialogContent>
       </AlertDialog>
     </>
+  );
+}
+
+type EditErrors = Partial<Record<"photo" | "fullName" | "dateOfBirth" | "phone" | "bloodGroup", string | undefined>>;
+
+function EditSubmissionDialog({
+  open,
+  onOpenChange,
+  memberName,
+  submission,
+  photoUrl,
+  onSaved,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  memberName: string;
+  submission: Submission;
+  photoUrl: string | null;
+  onSaved: () => Promise<void>;
+}) {
+  const save = useServerFn(updateSubmission);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [fullName, setFullName] = useState(submission.full_name);
+  const [dob, setDob] = useState(submission.date_of_birth);
+  const [phone, setPhone] = useState(submission.phone);
+  const [bloodGroup, setBloodGroup] = useState<string>(submission.blood_group);
+  const [newPhoto, setNewPhoto] = useState<string | null>(null);
+  const [processing, setProcessing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [errors, setErrors] = useState<EditErrors>({});
+  const today = new Date().toISOString().slice(0, 10);
+
+  async function handleFile(file: File | undefined) {
+    if (!file) return;
+    setProcessing(true);
+    try {
+      setNewPhoto(await toPassportJpeg(file));
+      setErrors((e) => ({ ...e, photo: undefined }));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not use this photo.");
+    } finally {
+      setProcessing(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  }
+
+  async function onSave() {
+    const parsed = memberInfoSchema.omit({ memberId: true }).safeParse({
+      fullName,
+      dateOfBirth: dob,
+      phone,
+      bloodGroup,
+    });
+    if (!parsed.success) {
+      const next: EditErrors = {};
+      for (const issue of parsed.error.issues) {
+        const k = issue.path[0] as keyof EditErrors;
+        if (!next[k]) next[k] = issue.message;
+      }
+      setErrors(next);
+      toast.error("Please check the highlighted fields.");
+      return;
+    }
+    setSaving(true);
+    try {
+      const res = await save({
+        data: { submissionId: submission.id, ...parsed.data, ...(newPhoto ? { photo: newPhoto } : {}) },
+      });
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      await onSaved();
+      toast.success("Member details updated");
+      onOpenChange(false);
+    } catch {
+      toast.error("Could not save the changes. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const shownPhoto = newPhoto ?? photoUrl;
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !saving && onOpenChange(o)}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl sm:max-w-md">
+        <DialogHeader className="text-left">
+          <DialogTitle className="font-display text-xl">Edit Member Details</DialogTitle>
+          <DialogDescription>{memberName} — changes replace the existing submission.</DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-5">
+          <div>
+            <Label className="text-sm font-semibold">Passport-size photo</Label>
+            <div className="mt-2 flex items-center gap-4">
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                className="relative grid aspect-[3/4] w-24 shrink-0 place-items-center overflow-hidden rounded-xl border-2 border-crimson/50 bg-muted"
+                aria-label="Replace photo"
+              >
+                {processing ? (
+                  <Loader2 className="size-6 animate-spin text-muted-foreground" />
+                ) : shownPhoto ? (
+                  <img src={shownPhoto} alt="Member photo" className="size-full object-cover" />
+                ) : (
+                  <Camera className="size-6 text-muted-foreground" />
+                )}
+              </button>
+              <div className="text-xs leading-relaxed text-muted-foreground">
+                <p>{newPhoto ? "New photo selected. It will replace the old one when you save." : "Current photo."}</p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="mt-3"
+                  onClick={() => fileRef.current?.click()}
+                  disabled={processing || saving}
+                >
+                  <Camera /> Replace photo
+                </Button>
+              </div>
+            </div>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              aria-label="Choose replacement photo"
+              onChange={(e) => handleFile(e.target.files?.[0])}
+            />
+          </div>
+
+          <EditField label="Full name" htmlFor="edit-fullName" error={errors.fullName}>
+            <Input
+              id="edit-fullName"
+              value={fullName}
+              onChange={(e) => {
+                setFullName(e.target.value);
+                setErrors((er) => ({ ...er, fullName: undefined }));
+              }}
+              maxLength={120}
+              className="h-11 rounded-xl text-base"
+              aria-invalid={!!errors.fullName}
+            />
+          </EditField>
+
+          <EditField label="Date of birth" htmlFor="edit-dob" error={errors.dateOfBirth}>
+            <Input
+              id="edit-dob"
+              type="date"
+              value={dob}
+              max={today}
+              min="1900-01-01"
+              onChange={(e) => {
+                setDob(e.target.value);
+                setErrors((er) => ({ ...er, dateOfBirth: undefined }));
+              }}
+              className="h-11 rounded-xl text-base"
+              aria-invalid={!!errors.dateOfBirth}
+            />
+          </EditField>
+
+          <EditField label="Phone number" htmlFor="edit-phone" error={errors.phone}>
+            <Input
+              id="edit-phone"
+              type="tel"
+              inputMode="tel"
+              value={phone}
+              onChange={(e) => {
+                setPhone(e.target.value);
+                setErrors((er) => ({ ...er, phone: undefined }));
+              }}
+              maxLength={20}
+              className="h-11 rounded-xl text-base"
+              aria-invalid={!!errors.phone}
+            />
+          </EditField>
+
+          <div>
+            <Label className="text-sm font-semibold">Blood group</Label>
+            <div className="mt-2 grid grid-cols-4 gap-2" role="radiogroup" aria-label="Blood group">
+              {BLOOD_GROUPS.map((g: BloodGroup) => (
+                <button
+                  key={g}
+                  type="button"
+                  role="radio"
+                  aria-checked={bloodGroup === g}
+                  onClick={() => {
+                    setBloodGroup(g);
+                    setErrors((e) => ({ ...e, bloodGroup: undefined }));
+                  }}
+                  className={cn(
+                    "flex h-11 items-center justify-center gap-1 rounded-xl border text-sm font-semibold transition-all",
+                    bloodGroup === g
+                      ? "border-brand bg-brand text-brand-foreground shadow-sm"
+                      : "border-input bg-background hover:border-crimson",
+                  )}
+                >
+                  <Droplet className={cn("size-3.5", bloodGroup === g ? "text-crimson-light" : "text-destructive/70")} />
+                  {g}
+                </button>
+              ))}
+            </div>
+            {errors.bloodGroup ? <p className="mt-2 text-xs text-destructive">{errors.bloodGroup}</p> : null}
+          </div>
+        </div>
+
+        <DialogFooter className="flex-col gap-2 sm:flex-col">
+          <Button variant="crimson" className="h-11 w-full" onClick={onSave} disabled={saving || processing}>
+            {saving ? <Loader2 className="animate-spin" /> : <CheckCircle2 />}
+            {saving ? "Saving…" : "Save changes"}
+          </Button>
+          <Button variant="outline" className="h-11 w-full" onClick={() => onOpenChange(false)} disabled={saving}>
+            Cancel
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function EditField({
+  label,
+  htmlFor,
+  error,
+  children,
+}: {
+  label: string;
+  htmlFor: string;
+  error?: string | undefined;
+  children: ReactNode;
+}) {
+  return (
+    <div>
+      <Label htmlFor={htmlFor} className="text-sm font-semibold">
+        {label}
+      </Label>
+      <div className="mt-2">{children}</div>
+      {error ? <p className="mt-1.5 text-xs text-destructive">{error}</p> : null}
+    </div>
   );
 }
 

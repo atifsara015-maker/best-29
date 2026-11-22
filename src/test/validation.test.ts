@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BLOOD_GROUPS, memberInfoSchema, submissionSchema } from "@/lib/validation";
+import { BLOOD_GROUPS, decodeJpegDataUrl, memberInfoSchema, submissionEditSchema, submissionSchema } from "@/lib/validation";
 
 const base = {
   memberId: "6f1c2a7e-2b1d-4c1e-9d6a-0f1e2d3c4b5a",
@@ -32,5 +32,35 @@ describe("member form rules", () => {
     expect(submissionSchema.safeParse(base).success).toBe(false);
     expect(submissionSchema.safeParse({ ...base, photo: "data:image/png;base64,AAAA" }).success).toBe(false);
     expect(submissionSchema.safeParse({ ...base, photo: "data:image/jpeg;base64,AAAA" }).success).toBe(true);
+  });
+});
+
+describe("admin edit rules", () => {
+  const edit = {
+    submissionId: "0d6e9b2a-6c1f-4a3e-8b7d-2f4e6a8c0b1d",
+    fullName: "Nusrat Jahan",
+    dateOfBirth: "1995-04-12",
+    phone: "+880 1712-345678",
+    bloodGroup: "O+",
+  };
+
+  it("edits target an existing submission and cannot move it to another member", () => {
+    expect(submissionEditSchema.safeParse({ ...edit, submissionId: "nope" }).success).toBe(false);
+    const parsed = submissionEditSchema.parse({ ...edit, memberId: base.memberId });
+    expect("memberId" in parsed).toBe(false);
+  });
+
+  it("keeps the current photo when no new one is given, and only accepts JPEG replacements", () => {
+    expect(submissionEditSchema.safeParse(edit).success).toBe(true);
+    expect(submissionEditSchema.safeParse({ ...edit, photo: "data:image/png;base64,AAAA" }).success).toBe(false);
+  });
+
+  it("rejects replacement data that is not a real JPEG", () => {
+    expect(decodeJpegDataUrl("data:image/jpeg;base64,AAAA")).toBeNull();
+    const fakeJpeg = new Uint8Array(2000);
+    fakeJpeg[0] = 0xff;
+    fakeJpeg[1] = 0xd8;
+    const b64 = btoa(String.fromCharCode(...fakeJpeg));
+    expect(decodeJpegDataUrl(`data:image/jpeg;base64,${b64}`)?.length).toBe(2000);
   });
 });

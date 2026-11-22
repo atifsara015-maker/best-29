@@ -6,3 +6,6 @@
 - [x] Admin "Download Member Details" PDF
 - [x] Red (#C62828) and blue (#173B83) theme
 - [x] Use official BEST29 logo in header, login, admin, favicon, PDFs
+- [x] Admin "Edit Member Details" (in-place update + photo replacement, admin-only)
+- [x] Admin dialog shows only: Download Member Details, Edit Member Details, Delete submission
+- [x] Member confirmation without their name

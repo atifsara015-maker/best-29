@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { adminCredentialsSchema } from "@/lib/validation";
+import { adminCredentialsSchema, decodeJpegDataUrl, submissionEditSchema } from "@/lib/validation";
 
 async function assertAdmin(context: { supabase: SupabaseClient<Database>; userId: string }) {
   const { data, error } = await context.supabase.rpc("has_role", {
@@ -83,5 +83,63 @@ export const removeAdmin = createServerFn({ method: "POST" })
     if ((count ?? 0) <= 1) return { ok: false, error: "At least one administrator must remain." };
     const { error } = await supabaseAdmin.auth.admin.deleteUser(data.userId);
     if (error) return { ok: false, error: "Could not remove this administrator." };
+    return { ok: true };
+  });
+
+const PHOTO_BUCKET = "member-photos";
+
+/**
+ * Admin-only edit of an existing submission. Always an in-place UPDATE of the same row
+ * (the database also locks member_id/created_at), so no duplicate is ever created.
+ * Runs as the signed-in admin, so the admin-only database and storage rules apply too.
+ */
+export const updateSubmission = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => submissionEditSchema.parse(input))
+  .handler(async ({ data, context }): Promise<{ ok: true } | { ok: false; error: string }> => {
+    await assertAdmin(context);
+    const sb = context.supabase;
+
+    const { data: current, error: readError } = await sb
+      .from("submissions")
+      .select("id, member_id, photo_path")
+      .eq("id", data.submissionId)
+      .maybeSingle();
+    if (readError || !current) return { ok: false, error: "This submission no longer exists." };
+
+    let newPath: string | null = null;
+    if (data.photo) {
+      const bytes = decodeJpegDataUrl(data.photo);
+      if (!bytes) return { ok: false, error: "The photo could not be read. Please choose another one." };
+      newPath = `${current.member_id}/${crypto.randomUUID()}.jpg`;
+      const { error: uploadError } = await sb.storage
+        .from(PHOTO_BUCKET)
+        .upload(newPath, bytes, { contentType: "image/jpeg", upsert: false });
+      if (uploadError) {
+        console.error("admin photo upload failed", uploadError);
+        return { ok: false, error: "Photo upload failed. Please try again." };
+      }
+    }
+
+    const { data: updated, error: updateError } = await sb
+      .from("submissions")
+      .update({
+        full_name: data.fullName,
+        date_of_birth: data.dateOfBirth,
+        phone: data.phone,
+        blood_group: data.bloodGroup,
+        ...(newPath ? { photo_path: newPath } : {}),
+      })
+      .eq("id", current.id)
+      .select("id");
+    if (updateError || !updated || updated.length !== 1) {
+      if (newPath) await sb.storage.from(PHOTO_BUCKET).remove([newPath]);
+      console.error("submission update failed", updateError);
+      return { ok: false, error: "Could not save the changes. Please try again." };
+    }
+
+    if (newPath && current.photo_path !== newPath) {
+      await sb.storage.from(PHOTO_BUCKET).remove([current.photo_path]);
+    }
     return { ok: true };
   });

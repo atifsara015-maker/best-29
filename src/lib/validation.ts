@@ -31,12 +31,34 @@ export const memberInfoSchema = z.object({
   bloodGroup: z.enum(BLOOD_GROUPS, { errorMap: () => ({ message: "Select your blood group" }) }),
 });
 
+const photoSchema = z
+  .string()
+  .startsWith(PHOTO_PREFIX, { message: "Please upload a passport-size photo" })
+  .max(MAX_PHOTO_CHARS, { message: "Photo is too large" });
+
 export const submissionSchema = memberInfoSchema.extend({
-  photo: z
-    .string()
-    .startsWith(PHOTO_PREFIX, { message: "Please upload a passport-size photo" })
-    .max(MAX_PHOTO_CHARS, { message: "Photo is too large" }),
+  photo: photoSchema,
 });
+
+/** Admin edit of an existing submission. The member it belongs to can never change; photo is optional. */
+export const submissionEditSchema = memberInfoSchema.omit({ memberId: true }).extend({
+  submissionId: z.string().uuid(),
+  photo: photoSchema.optional(),
+});
+
+/** Decodes a JPEG data URL into bytes, or null when it is not a real JPEG image. */
+export function decodeJpegDataUrl(dataUrl: string): Uint8Array | null {
+  if (!dataUrl.startsWith(PHOTO_PREFIX)) return null;
+  let bytes: Uint8Array;
+  try {
+    const bin = atob(dataUrl.slice(PHOTO_PREFIX.length));
+    bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+  } catch {
+    return null;
+  }
+  if (bytes.length < 1000 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
+  return bytes;
+}
 
 export type SubmissionInput = z.input<typeof submissionSchema>;
 

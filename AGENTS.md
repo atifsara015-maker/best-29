@@ -37,5 +37,6 @@ use the editor.
 - Public sign-up is disabled; admin accounts are created only by the first-admin setup (allowed only while zero admins exist) or by an existing admin.
 - Photos are cropped/compressed client-side to 600x800 JPEG and stored in the private `member-photos` bucket; admins view them via signed URLs.
 - The official logo URL lives only in `src/lib/brand-logo.ts`; the header crest and member PDF (`src/lib/member-pdf.ts`, built client-side with pdf-lib when the details dialog opens so the download click is instant) both read it.
+- Admin edits go through the `updateSubmission` server function (admin check + RLS as the admin) and always UPDATE the same row; a DB trigger locks `member_id`/`created_at`, and replaced photos are uploaded first, then the old file is removed.
 - Shared form rules live in `src/lib/validation.ts` (covered by `src/test/validation.test.ts`).
 <!-- AGENT-MEMORY:END -->
