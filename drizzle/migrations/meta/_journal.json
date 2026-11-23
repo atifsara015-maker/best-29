@@ -15,6 +15,13 @@
       "when": 1795329360816,
       "tag": "0001_admin_edit_submissions",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795414835898,
+      "tag": "0002_optional_nid_and_blood_group",
+      "breakpoints": true
     }
   ]
 }

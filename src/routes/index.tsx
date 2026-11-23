@@ -195,7 +195,7 @@ function NameSearch({ roster, onSelect }: { roster: RosterEntry[]; onSelect: (m:
   );
 }
 
-type FieldErrors = Partial<Record<"photo" | "fullName" | "dateOfBirth" | "phone" | "bloodGroup", string | undefined>>;
+type FieldErrors = Partial<Record<"photo" | "fullName" | "dateOfBirth" | "phone" | "bloodGroup" | "nid", string | undefined>>;
 
 function MemberForm({
   member,
@@ -215,6 +215,7 @@ function MemberForm({
   const [dob, setDob] = useState("");
   const [phone, setPhone] = useState("");
   const [bloodGroup, setBloodGroup] = useState<BloodGroup | "">("");
+  const [nid, setNid] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const today = new Date().toISOString().slice(0, 10);
@@ -241,6 +242,7 @@ function MemberForm({
       dateOfBirth: dob,
       phone,
       bloodGroup,
+      nid,
     });
     const next: FieldErrors = {};
     if (!photo) next.photo = "Please upload a passport-size photo";
@@ -386,8 +388,26 @@ function MemberForm({
           />
         </Field>
 
+        <Field label="Bangladesh NID number (optional)" htmlFor="nid" error={errors.nid}>
+          <Input
+            id="nid"
+            inputMode="numeric"
+            value={nid}
+            onChange={(e) => {
+              setNid(e.target.value);
+              setErrors((er) => ({ ...er, nid: undefined }));
+            }}
+            placeholder="10, 13 or 17 digits"
+            autoComplete="off"
+            maxLength={17}
+            className="h-12 rounded-xl text-base"
+            aria-invalid={!!errors.nid}
+          />
+          <p className="mt-1.5 text-xs text-muted-foreground">Leave blank if you don't have an NID card.</p>
+        </Field>
+
         <div>
-          <Label className="text-sm font-semibold">Blood group</Label>
+          <Label className="text-sm font-semibold">Blood group (optional)</Label>
           <div className="mt-2 grid grid-cols-4 gap-2" role="radiogroup" aria-label="Blood group">
             {BLOOD_GROUPS.map((g) => (
               <button
@@ -396,7 +416,7 @@ function MemberForm({
                 role="radio"
                 aria-checked={bloodGroup === g}
                 onClick={() => {
-                  setBloodGroup(g);
+                  setBloodGroup((cur) => (cur === g ? "" : g));
                   setErrors((e) => ({ ...e, bloodGroup: undefined }));
                 }}
                 className={cn(
@@ -411,6 +431,9 @@ function MemberForm({
               </button>
             ))}
           </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Leave blank if you don't know it. Tap a selected group again to clear it.
+          </p>
           {errors.bloodGroup ? <p className="mt-2 text-xs text-destructive">{errors.bloodGroup}</p> : null}
         </div>
       </div>

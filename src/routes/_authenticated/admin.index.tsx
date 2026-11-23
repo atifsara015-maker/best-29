@@ -9,7 +9,9 @@ import {
   Camera,
   CheckCircle2,
   Clock,
+  Download,
   FileText,
+  IdCard,
   Droplet,
   Loader2,
   Pencil,
@@ -56,7 +58,8 @@ type Submission = {
   full_name: string;
   date_of_birth: string;
   phone: string;
-  blood_group: string;
+  blood_group: string | null;
+  nid: string | null;
   photo_path: string;
   created_at: string;
 };
@@ -69,7 +72,7 @@ const membersQuery = queryOptions({
   queryFn: async (): Promise<MemberRow[]> => {
     const { data, error } = await supabase
       .from("members")
-      .select("id, name, submissions(id, full_name, date_of_birth, phone, blood_group, photo_path, created_at)")
+      .select("id, name, submissions(id, full_name, date_of_birth, phone, blood_group, nid, photo_path, created_at)")
       .order("name");
     if (error) throw new Error("Could not load members");
     const rows = (data ?? []).map((m) => {
@@ -206,7 +209,7 @@ function Dashboard() {
                     <div className="truncate font-medium">{m.name}</div>
                     <div className="truncate text-xs text-muted-foreground">
                       {m.submission
-                        ? `${m.submission.blood_group} · ${m.submission.phone}`
+                        ? [m.submission.blood_group, m.submission.phone].filter(Boolean).join(" · ")
                         : "Waiting for submission"}
                     </div>
                   </div>
@@ -275,22 +278,26 @@ function MemberDialog({ member, onClose }: { member: MemberRow | null; onClose: 
   const s = member?.submission ?? null;
   const [pdf, setPdf] = useState<Blob | null>(null);
   const [pdfError, setPdfError] = useState(false);
+  const [photoBlob, setPhotoBlob] = useState<Blob | null>(null);
 
   // Prepare the PDF as soon as the details open, so the download click runs instantly
   // (mobile browsers ignore downloads triggered after a long wait).
   useEffect(() => {
     setPdf(null);
     setPdfError(false);
+    setPhotoBlob(null);
     if (!member || !s) return;
     let cancelled = false;
     (async () => {
       try {
         const { data: photo } = await supabase.storage.from(BUCKET).download(s.photo_path);
+        if (!cancelled && photo) setPhotoBlob(photo);
         const blob = await buildMemberPdf({
           fullName: s.full_name,
           dateOfBirth: format(parseISO(s.date_of_birth), "d MMMM yyyy"),
           phone: s.phone,
           bloodGroup: s.blood_group,
+          nid: s.nid,
           submittedAt: format(parseISO(s.created_at), "d MMM yyyy, h:mm a"),
           photo: photo ? await photo.arrayBuffer() : null,
         });
@@ -307,6 +314,15 @@ function MemberDialog({ member, onClose }: { member: MemberRow | null; onClose: 
   function downloadPdf() {
     if (!member || !pdf) return;
     downloadBlob(pdf, `${member.name.replace(/[^\w\s-]/g, "").replace(/\s+/g, "_")}_BEST29_details.pdf`);
+  }
+
+  function fileBase() {
+    return (member?.name ?? "member").replace(/[^\w\s-]/g, "").replace(/\s+/g, "_");
+  }
+
+  function downloadPhoto() {
+    if (!photoBlob) return;
+    downloadBlob(photoBlob, `${fileBase()}_BEST29_photo.jpg`);
   }
 
   async function refresh() {
@@ -367,7 +383,8 @@ function MemberDialog({ member, onClose }: { member: MemberRow | null; onClose: 
                       icon={CalendarDays}
                     />
                     <Detail label="Phone" value={s.phone} icon={Phone} href={`tel:${s.phone}`} />
-                    <Detail label="Blood group" value={s.blood_group} icon={Droplet} />
+                    <Detail label="Blood group" value={s.blood_group ?? "Not provided"} icon={Droplet} />
+                    <Detail label="NID number" value={s.nid ?? "Not provided"} icon={IdCard} />
                   </dl>
                 </div>
               ) : null}
@@ -375,19 +392,23 @@ function MemberDialog({ member, onClose }: { member: MemberRow | null; onClose: 
               <DialogFooter className="flex-col gap-2 sm:flex-col">
                 {s ? (
                   <>
-                    <Button variant="crimson" className="h-11 w-full" onClick={downloadPdf} disabled={!pdf}>
-                      {pdf || pdfError ? <FileText /> : <Loader2 className="animate-spin" />}
-                      {pdfError ? "PDF unavailable" : pdf ? "Download Member Details" : "Preparing PDF…"}
-                    </Button>
                     <Button variant="brand" className="h-11 w-full" onClick={() => setEditing(true)}>
                       <Pencil /> Edit Member Details
+                    </Button>
+                    <Button variant="outline" className="h-11 w-full" onClick={downloadPhoto} disabled={!photoBlob}>
+                      {photoBlob ? <Download /> : <Loader2 className="animate-spin" />}
+                      Download Member Photo
+                    </Button>
+                    <Button variant="crimson" className="h-11 w-full" onClick={downloadPdf} disabled={!pdf}>
+                      {pdf || pdfError ? <FileText /> : <Loader2 className="animate-spin" />}
+                      {pdfError ? "PDF unavailable" : pdf ? "Download Member Details (PDF)" : "Preparing PDF…"}
                     </Button>
                     <Button
                       variant="outline"
                       className="h-11 w-full text-destructive hover:text-destructive"
                       onClick={() => setConfirm("submission")}
                     >
-                      <Trash2 /> Delete submission
+                      <Trash2 /> Delete Submission
                     </Button>
                   </>
                 ) : (
@@ -448,7 +469,7 @@ function MemberDialog({ member, onClose }: { member: MemberRow | null; onClose: 
   );
 }
 
-type EditErrors = Partial<Record<"photo" | "fullName" | "dateOfBirth" | "phone" | "bloodGroup", string | undefined>>;
+type EditErrors = Partial<Record<"photo" | "fullName" | "dateOfBirth" | "phone" | "bloodGroup" | "nid", string | undefined>>;
 
 function EditSubmissionDialog({
   open,
@@ -470,7 +491,8 @@ function EditSubmissionDialog({
   const [fullName, setFullName] = useState(submission.full_name);
   const [dob, setDob] = useState(submission.date_of_birth);
   const [phone, setPhone] = useState(submission.phone);
-  const [bloodGroup, setBloodGroup] = useState<string>(submission.blood_group);
+  const [bloodGroup, setBloodGroup] = useState<string>(submission.blood_group ?? "");
+  const [nid, setNid] = useState(submission.nid ?? "");
   const [newPhoto, setNewPhoto] = useState<string | null>(null);
   const [processing, setProcessing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -497,6 +519,7 @@ function EditSubmissionDialog({
       dateOfBirth: dob,
       phone,
       bloodGroup,
+      nid,
     });
     if (!parsed.success) {
       const next: EditErrors = {};
@@ -625,8 +648,44 @@ function EditSubmissionDialog({
             />
           </EditField>
 
+          <EditField label="NID number (optional)" htmlFor="edit-nid" error={errors.nid}>
+            <div className="flex gap-2">
+              <Input
+                id="edit-nid"
+                inputMode="numeric"
+                value={nid}
+                onChange={(e) => {
+                  setNid(e.target.value);
+                  setErrors((er) => ({ ...er, nid: undefined }));
+                }}
+                placeholder="10, 13 or 17 digits"
+                maxLength={17}
+                className="h-11 rounded-xl text-base"
+                aria-invalid={!!errors.nid}
+              />
+              {nid ? (
+                <Button type="button" variant="outline" className="h-11 shrink-0" onClick={() => setNid("")}>
+                  Clear
+                </Button>
+              ) : null}
+            </div>
+          </EditField>
+
           <div>
-            <Label className="text-sm font-semibold">Blood group</Label>
+            <div className="flex items-center justify-between">
+              <Label className="text-sm font-semibold">Blood group (optional)</Label>
+              {bloodGroup ? (
+                <button
+                  type="button"
+                  onClick={() => setBloodGroup("")}
+                  className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  Clear
+                </button>
+              ) : (
+                <span className="text-xs text-muted-foreground">Not provided</span>
+              )}
+            </div>
             <div className="mt-2 grid grid-cols-4 gap-2" role="radiogroup" aria-label="Blood group">
               {BLOOD_GROUPS.map((g: BloodGroup) => (
                 <button

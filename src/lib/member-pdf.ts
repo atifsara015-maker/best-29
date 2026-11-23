@@ -4,7 +4,8 @@ export type MemberPdfData = {
   fullName: string;
   dateOfBirth: string; // already formatted for display
   phone: string;
-  bloodGroup: string;
+  bloodGroup: string | null; // null = not provided
+  nid: string | null; // null = not provided
   submittedAt: string; // already formatted for display
   photo: ArrayBuffer | null; // JPEG bytes
 };
@@ -98,15 +99,21 @@ export async function buildMemberPdf(d: MemberPdfData): Promise<Blob> {
   page.drawRectangle({ x: nameX, y: top - 56, width: 44, height: 3, color: RED });
 
   page.drawText("BLOOD GROUP", { x: nameX, y: top - 92, size: 9, font: bold, color: RED });
-  const bg = safe(d.bloodGroup);
-  page.drawRectangle({ x: nameX, y: top - 140, width: 74, height: 38, color: RED });
-  page.drawText(bg, {
-    x: nameX + (74 - bold.widthOfTextAtSize(bg, 20)) / 2,
-    y: top - 128,
-    size: 20,
-    font: bold,
-    color: WHITE,
-  });
+  const NOT_PROVIDED = "Not provided";
+  const bg = d.bloodGroup ? safe(d.bloodGroup) : NOT_PROVIDED;
+  if (d.bloodGroup) {
+    page.drawRectangle({ x: nameX, y: top - 140, width: 74, height: 38, color: RED });
+    page.drawText(bg, {
+      x: nameX + (74 - bold.widthOfTextAtSize(bg, 20)) / 2,
+      y: top - 128,
+      size: 20,
+      font: bold,
+      color: WHITE,
+    });
+  } else {
+    page.drawText(bg, { x: nameX, y: top - 118, size: 14, font: bold, color: MUTED });
+  }
+  const nid = d.nid ? safe(d.nid) : NOT_PROVIDED;
 
   // Details table
   const rows: [string, string][] = [
@@ -114,6 +121,7 @@ export async function buildMemberPdf(d: MemberPdfData): Promise<Blob> {
     ["Date of birth", safe(d.dateOfBirth)],
     ["Phone number", safe(d.phone)],
     ["Blood group", bg],
+    ["NID number", nid],
     ["Submitted on", safe(d.submittedAt)],
   ];
   let y = top - photoH - 48;

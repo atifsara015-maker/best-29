@@ -76,6 +76,7 @@ export const submitMemberInfo = createServerFn({ method: "POST" })
       date_of_birth: data.dateOfBirth,
       phone: data.phone,
       blood_group: data.bloodGroup,
+      nid: data.nid,
       photo_path: path,
     });
     if (insertError) {

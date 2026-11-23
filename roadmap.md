@@ -7,5 +7,8 @@
 - [x] Red (#C62828) and blue (#173B83) theme
 - [x] Use official BEST29 logo in header, login, admin, favicon, PDFs
 - [x] Admin "Edit Member Details" (in-place update + photo replacement, admin-only)
-- [x] Admin dialog shows only: Download Member Details, Edit Member Details, Delete submission
+- [x] Admin dialog has exactly 4 actions: Edit Member Details, Download Member Photo, Download Member Details (PDF), Delete Submission
 - [x] Member confirmation without their name
+- [x] Part A: optional NID (10/13/17 digits) + optional blood group in member form, admin edit and PDF ("Not provided"); all 35 submissions preserved
+- [ ] Part B: members view details (read-only) behind an admin-set shared passcode — waiting for user's go-ahead
+- [ ] Google Search Console verification tag — waiting for user to paste the tag

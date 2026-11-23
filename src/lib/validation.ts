@@ -7,6 +7,9 @@ export const PHOTO_PREFIX = "data:image/jpeg;base64,";
 /** Max encoded photo payload (~2 MB of image data). */
 export const MAX_PHOTO_CHARS = 2_800_000;
 
+export const NID_PATTERN = /^(\d{10}|\d{13}|\d{17})$/;
+export const NID_MESSAGE = "NID must be exactly 10, 13 or 17 digits (numbers only)";
+
 function isValidPastDate(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const d = new Date(`${value}T00:00:00Z`);
@@ -28,7 +31,22 @@ export const memberInfoSchema = z.object({
     .trim()
     .transform((v) => v.replace(/[\s-]/g, ""))
     .refine((v) => /^\+?\d{7,15}$/.test(v), { message: "Enter a valid phone number" }),
-  bloodGroup: z.enum(BLOOD_GROUPS, { errorMap: () => ({ message: "Select your blood group" }) }),
+  /** Optional: blank / missing is stored as "not provided". */
+  bloodGroup: z
+    .union([z.enum(BLOOD_GROUPS, { errorMap: () => ({ message: "Select a valid blood group" }) }), z.literal(""), z.null()])
+    .optional()
+    .transform((v): BloodGroup | null => (v ? v : null)),
+  /** Optional Bangladesh NID: blank is allowed; if given, exactly 10, 13 or 17 digits. */
+  nid: z
+    .string()
+    .max(40, { message: NID_MESSAGE })
+    .nullable()
+    .optional()
+    .transform((v) => {
+      const t = (v ?? "").trim();
+      return t === "" ? null : t;
+    })
+    .refine((v) => v === null || NID_PATTERN.test(v), { message: NID_MESSAGE }),
 });
 
 const photoSchema = z

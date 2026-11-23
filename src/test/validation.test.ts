@@ -35,6 +35,42 @@ describe("member form rules", () => {
   });
 });
 
+describe("optional NID and blood group", () => {
+  it("accepts a submission with no blood group and no NID", () => {
+    const ok = memberInfoSchema.parse({ ...base, bloodGroup: "", nid: "" });
+    expect(ok.bloodGroup).toBeNull();
+    expect(ok.nid).toBeNull();
+    const omitted = memberInfoSchema.parse({ memberId: base.memberId, fullName: "A B", dateOfBirth: "1995-04-12", phone: "01712345678" });
+    expect(omitted.bloodGroup).toBeNull();
+    expect(omitted.nid).toBeNull();
+  });
+
+  it("accepts NIDs of exactly 10, 13 or 17 digits", () => {
+    for (const nid of ["1234567890", "1234567890123", "12345678901234567"]) {
+      expect(memberInfoSchema.parse({ ...base, nid }).nid).toBe(nid);
+    }
+  });
+
+  it("rejects NIDs of any other length or with non-digits", () => {
+    for (const nid of ["123456789", "12345678901", "123456789012", "1234567890123456", "123456789012345678", "12345abcde", "12345 67890", "+1234567890"]) {
+      expect(memberInfoSchema.safeParse({ ...base, nid }).success).toBe(false);
+    }
+  });
+
+  it("admins can clear NID and blood group in an edit", () => {
+    const parsed = submissionEditSchema.parse({
+      submissionId: "0d6e9b2a-6c1f-4a3e-8b7d-2f4e6a8c0b1d",
+      fullName: "Nusrat Jahan",
+      dateOfBirth: "1995-04-12",
+      phone: "+880 1712-345678",
+      bloodGroup: "",
+      nid: "",
+    });
+    expect(parsed.bloodGroup).toBeNull();
+    expect(parsed.nid).toBeNull();
+  });
+});
+
 describe("admin edit rules", () => {
   const edit = {
     submissionId: "0d6e9b2a-6c1f-4a3e-8b7d-2f4e6a8c0b1d",

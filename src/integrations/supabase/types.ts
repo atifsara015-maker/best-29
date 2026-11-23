@@ -34,32 +34,35 @@ export type Database = {
       }
       submissions: {
         Row: {
-          blood_group: string
+          blood_group: string | null
           created_at: string
           date_of_birth: string
           full_name: string
           id: string
           member_id: string
+          nid: string | null
           phone: string
           photo_path: string
         }
         Insert: {
-          blood_group: string
+          blood_group?: string | null
           created_at?: string
           date_of_birth: string
           full_name: string
           id?: string
           member_id: string
+          nid?: string | null
           phone: string
           photo_path: string
         }
         Update: {
-          blood_group?: string
+          blood_group?: string | null
           created_at?: string
           date_of_birth?: string
           full_name?: string
           id?: string
           member_id?: string
+          nid?: string | null
           phone?: string
           photo_path?: string
         }
