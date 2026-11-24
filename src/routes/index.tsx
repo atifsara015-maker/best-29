@@ -13,9 +13,10 @@ import {
   Lock,
   Search,
   ShieldCheck,
+  Users,
 } from "lucide-react";
 
-import { Wordmark } from "@/components/brand";
+import { BrandBar } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -70,7 +71,7 @@ function PortalPage() {
     <div className="min-h-screen bg-background">
       <header className="bg-brand-gradient text-brand-foreground">
         <div className="mx-auto max-w-xl px-5 pb-24 pt-[max(1.25rem,env(safe-area-inset-top))]">
-          <Wordmark subtitle="Member Portal" />
+          <BrandBar />
           <div className="mt-8 animate-rise">
             <p className="text-xs font-semibold uppercase tracking-[0.25em] text-crimson-light">Welcome, member</p>
             <h1 className="mt-2 text-[2rem] font-semibold leading-[1.1] sm:text-4xl">
@@ -121,9 +122,14 @@ function PortalPage() {
         )}
 
         <div className="mt-8 flex flex-col items-center gap-3 text-center text-xs text-muted-foreground">
+          <Button asChild variant="outline" className="h-11 rounded-xl">
+            <Link to="/members">
+              <Users /> View member details
+            </Link>
+          </Button>
           <p className="flex items-center gap-1.5">
             <Lock className="size-3.5 text-crimson" />
-            Your information is visible only to Best29 administrators.
+            Submitted details are visible only with the Best29 member passcode.
           </p>
           <Link to="/auth" className="font-medium text-primary underline-offset-4 hover:underline">
             Admin login

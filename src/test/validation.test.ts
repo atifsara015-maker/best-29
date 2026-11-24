@@ -100,3 +100,26 @@ describe("admin edit rules", () => {
     expect(decodeJpegDataUrl(`data:image/jpeg;base64,${b64}`)?.length).toBe(2000);
   });
 });
+
+describe("shared member passcode", () => {
+  it("accepts only the correct passcode", async () => {
+    const { hashPasscode, verifyPasscode } = await import("@/lib/passcode");
+    const stored = await hashPasscode("miazi2026");
+    expect(stored).not.toContain("miazi2026");
+    expect(await verifyPasscode("miazi2026", stored)).toBe(true);
+    expect(await verifyPasscode("miazi2025", stored)).toBe(false);
+  });
+
+  it("unlock lasts 7 days and ends when the passcode is changed", async () => {
+    const { hashPasscode, createUnlockToken, verifyUnlockToken, UNLOCK_DAYS } = await import("@/lib/passcode");
+    expect(UNLOCK_DAYS).toBe(7);
+    const oldHash = await hashPasscode("first-code");
+    const now = Date.now();
+    const token = await createUnlockToken(oldHash, now + 7 * 86_400_000);
+    expect(await verifyUnlockToken(token, oldHash, now)).toBe(true);
+    expect(await verifyUnlockToken(token, oldHash, now + 8 * 86_400_000)).toBe(false);
+    const newHash = await hashPasscode("second-code");
+    expect(await verifyUnlockToken(token, newHash, now)).toBe(false);
+    expect(await verifyUnlockToken(`${now + 1000}.forged`, oldHash, now)).toBe(false);
+  });
+});

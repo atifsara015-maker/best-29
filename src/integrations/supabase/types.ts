@@ -32,6 +32,27 @@ export type Database = {
         }
         Relationships: []
       }
+      portal_settings: {
+        Row: {
+          id: boolean
+          member_passcode_hash: string | null
+          passcode_updated_at: string | null
+          passcode_updated_by: string | null
+        }
+        Insert: {
+          id?: boolean
+          member_passcode_hash?: string | null
+          passcode_updated_at?: string | null
+          passcode_updated_by?: string | null
+        }
+        Update: {
+          id?: boolean
+          member_passcode_hash?: string | null
+          passcode_updated_at?: string | null
+          passcode_updated_by?: string | null
+        }
+        Relationships: []
+      }
       submissions: {
         Row: {
           blood_group: string | null

@@ -11,6 +11,6 @@
 - [x] Member confirmation without their name
 - [x] Part A: optional NID (10/13/17 digits) + optional blood group in member form, admin edit and PDF ("Not provided"); all 35 submissions preserved
 - [ ] Plan B task 1: members view all details behind shared Member Passcode — waiting for approval
-- [ ] Plan B task 2: members edit only their own details (server-enforced) — waiting for approval + identity method answer
+- [ ] Plan B task 2: members edit only their own details (server-enforced; ONE shared passcode, no individual PINs/accounts) — waiting for user to approve the ownership-verification proposal
 - [ ] Plan B task 3: header redesign (BEST29 + "ALL YOUNG GENERATION OF MIAZI BARI" subtitle, "WE FOR TOMORROW" top-right) — waiting for approval + header screenshot
 - [ ] Google Search Console verification tag — waiting for user to paste the tag

@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { adminCredentialsSchema, decodeJpegDataUrl, submissionEditSchema } from "@/lib/validation";
+import { hashPasscode, PASSCODE_MAX, PASSCODE_MIN } from "@/lib/passcode";
 
 async function assertAdmin(context: { supabase: SupabaseClient<Database>; userId: string }) {
   const { data, error } = await context.supabase.rpc("has_role", {
@@ -141,6 +142,48 @@ export const updateSubmission = createServerFn({ method: "POST" })
 
     if (newPath && current.photo_path !== newPath) {
       await sb.storage.from(PHOTO_BUCKET).remove([current.photo_path]);
+    }
+    return { ok: true };
+  });
+
+const passcodeInputSchema = z.object({
+  passcode: z
+    .string()
+    .trim()
+    .min(PASSCODE_MIN, { message: `Passcode must be at least ${PASSCODE_MIN} characters` })
+    .max(PASSCODE_MAX, { message: "Passcode is too long" }),
+});
+
+/** Whether the shared Member Passcode is set (never returns the passcode or its hash). */
+export const getMemberPasscodeStatus = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<{ set: boolean; updatedAt: string | null }> => {
+    await assertAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await supabaseAdmin
+      .from("portal_settings")
+      .select("member_passcode_hash, passcode_updated_at")
+      .eq("id", true)
+      .maybeSingle();
+    return { set: !!data?.member_passcode_hash, updatedAt: data?.passcode_updated_at ?? null };
+  });
+
+/** Sets or changes the shared Member Passcode. Changing it signs out every device that used the old one. */
+export const setMemberPasscode = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => passcodeInputSchema.parse(input))
+  .handler(async ({ data, context }): Promise<{ ok: true } | { ok: false; error: string }> => {
+    await assertAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.from("portal_settings").upsert({
+      id: true,
+      member_passcode_hash: await hashPasscode(data.passcode),
+      passcode_updated_at: new Date().toISOString(),
+      passcode_updated_by: context.userId,
+    });
+    if (error) {
+      console.error("set passcode failed", error);
+      return { ok: false, error: "Could not save the passcode. Please try again." };
     }
     return { ok: true };
   });

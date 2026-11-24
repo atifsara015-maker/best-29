@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { format, parseISO } from "date-fns";
@@ -12,6 +12,7 @@ import {
   Download,
   FileText,
   IdCard,
+  KeyRound,
   Droplet,
   Loader2,
   Pencil,
@@ -49,7 +50,7 @@ import {
 import { cn } from "@/lib/utils";
 import { buildMemberPdf, downloadBlob } from "@/lib/member-pdf";
 import { Label } from "@/components/ui/label";
-import { updateSubmission } from "@/lib/admin.functions";
+import { getMemberPasscodeStatus, setMemberPasscode, updateSubmission } from "@/lib/admin.functions";
 import { BLOOD_GROUPS, memberInfoSchema, type BloodGroup } from "@/lib/validation";
 import { toPassportJpeg } from "@/lib/photo";
 
@@ -145,6 +146,8 @@ function Dashboard() {
           <div className="h-full rounded-full bg-crimson-gradient transition-all" style={{ width: `${pct}%` }} />
         </div>
       </section>
+
+      <MemberPasscodeCard />
 
       <section className="overflow-hidden rounded-2xl border bg-card shadow-card">
         <div className="space-y-3 border-b p-4">
@@ -836,5 +839,97 @@ function AddNamesDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function MemberPasscodeCard() {
+  const getStatus = useServerFn(getMemberPasscodeStatus);
+  const save = useServerFn(setMemberPasscode);
+  const queryClient = useQueryClient();
+  const { data: status } = useQuery({ queryKey: ["admin", "passcode"], queryFn: () => getStatus() });
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function onSave() {
+    const v = value.trim();
+    if (v.length < 6) {
+      setError("Passcode must be at least 6 characters");
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await save({ data: { passcode: v } });
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      toast.success(status?.set ? "Member passcode changed" : "Member passcode set");
+      setValue("");
+      setOpen(false);
+      await queryClient.invalidateQueries({ queryKey: ["admin", "passcode"] });
+    } catch {
+      toast.error("Could not save the passcode. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="flex items-center gap-3 rounded-2xl border bg-card p-4 shadow-card">
+      <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-crimson-soft">
+        <KeyRound className="size-5 text-accent-foreground" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="text-sm font-semibold">Member passcode</div>
+        <div className="text-xs text-muted-foreground">
+          {!status
+            ? "Checking…"
+            : status.set
+              ? `Members can view details with the passcode${status.updatedAt ? ` · changed ${format(parseISO(status.updatedAt), "d MMM yyyy")}` : ""}`
+              : "Not set — members can't view details yet"}
+        </div>
+      </div>
+      <Button variant="outline" className="h-10 shrink-0 rounded-xl" onClick={() => setOpen(true)}>
+        {status?.set ? "Change" : "Set"}
+      </Button>
+
+      <Dialog open={open} onOpenChange={(o) => !busy && setOpen(o)}>
+        <DialogContent className="rounded-2xl sm:max-w-md">
+          <DialogHeader className="text-left">
+            <DialogTitle className="font-display text-xl">{status?.set ? "Change member passcode" : "Set member passcode"}</DialogTitle>
+            <DialogDescription>
+              One shared passcode for all members to view member details. Changing it locks out every phone that used
+              the old one.
+            </DialogDescription>
+          </DialogHeader>
+          <div>
+            <Label htmlFor="member-passcode" className="text-sm font-semibold">
+              New passcode
+            </Label>
+            <Input
+              id="member-passcode"
+              value={value}
+              onChange={(e) => {
+                setValue(e.target.value);
+                setError(null);
+              }}
+              autoComplete="off"
+              maxLength={64}
+              placeholder="At least 6 characters"
+              className="mt-2 h-11 rounded-xl text-base"
+              aria-invalid={!!error}
+            />
+            {error ? <p className="mt-1.5 text-xs text-destructive">{error}</p> : null}
+          </div>
+          <DialogFooter>
+            <Button variant="crimson" className="h-11 w-full" onClick={onSave} disabled={busy}>
+              {busy ? <Loader2 className="animate-spin" /> : <KeyRound />} Save passcode
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </section>
   );
 }
