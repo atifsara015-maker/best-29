@@ -39,4 +39,6 @@ use the editor.
 - The official logo URL lives only in `src/lib/brand-logo.ts`; the header crest and member PDF (`src/lib/member-pdf.ts`, built client-side with pdf-lib when the details dialog opens so the download click is instant) both read it.
 - Admin edits go through the `updateSubmission` server function (admin check + RLS as the admin) and always UPDATE the same row; a DB trigger locks `member_id`/`created_at`, and replaced photos are uploaded first, then the old file is removed.
 - Shared form rules live in `src/lib/validation.ts` (covered by `src/test/validation.test.ts`); optional fields (blood group, NID) are stored as NULL when blank, and the NID format is also enforced by a DB check constraint so no path can save a malformed NID.
+- Shared-passcode directory reads and correction requests validate the HttpOnly unlock cookie server-side; knowing a member ID never authorizes a submission update.
+- Corrections store snapshots separately, with one pending request per submission; the admin-only review RPC atomically verifies identity confirmation and snapshot freshness, then updates the existing row and review status. Replacement approvals retain the previous photo to avoid deleting existing data.
 <!-- AGENT-MEMORY:END -->

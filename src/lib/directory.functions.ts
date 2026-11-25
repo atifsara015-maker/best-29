@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { deleteCookie, getCookie, setCookie } from "@tanstack/react-start/server";
+import { deleteCookie, getCookie, setCookie, setResponseHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 import {
   createUnlockToken,
@@ -38,6 +38,7 @@ async function loadPasscodeHash(): Promise<string | null> {
  * cookie for the current Member Passcode; otherwise nothing but the locked state.
  */
 export const getMemberDirectory = createServerFn({ method: "GET" }).handler(async (): Promise<DirectoryResult> => {
+  setResponseHeader("Cache-Control", "no-store");
   const hash = await loadPasscodeHash();
   if (!(await verifyUnlockToken(getCookie(UNLOCK_COOKIE), hash))) {
     return { unlocked: false, configured: !!hash };

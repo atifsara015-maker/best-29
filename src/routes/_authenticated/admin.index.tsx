@@ -53,6 +53,7 @@ import { Label } from "@/components/ui/label";
 import { getMemberPasscodeStatus, setMemberPasscode, updateSubmission } from "@/lib/admin.functions";
 import { BLOOD_GROUPS, memberInfoSchema, type BloodGroup } from "@/lib/validation";
 import { toPassportJpeg } from "@/lib/photo";
+import { AdminCorrections, correctionsQuery } from "@/components/admin-corrections";
 
 type Submission = {
   id: string;
@@ -95,7 +96,16 @@ const membersQuery = queryOptions({
 });
 
 export const Route = createFileRoute("/_authenticated/admin/")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(membersQuery),
+  head: () => ({ meta: [
+    { title: "Member Submissions & Corrections — BEST29" },
+    { name: "description", content: "Review BEST29 member submissions and admin-approved correction requests." },
+    { property: "og:title", content: "Member Submissions & Corrections — BEST29" },
+    { property: "og:description", content: "Secure administration of BEST29 member details and corrections." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+    { name: "robots", content: "noindex" },
+  ] }),
+  loader: ({ context }) => Promise.all([context.queryClient.ensureQueryData(membersQuery), context.queryClient.ensureQueryData(correctionsQuery)]),
   component: Dashboard,
 });
 
@@ -148,6 +158,7 @@ function Dashboard() {
       </section>
 
       <MemberPasscodeCard />
+      <AdminCorrections />
 
       <section className="overflow-hidden rounded-2xl border bg-card shadow-card">
         <div className="space-y-3 border-b p-4">

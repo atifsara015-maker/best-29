@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { ArrowLeft, CalendarDays, Droplet, IdCard, KeyRound, Loader2, Lock, Phone, Search, Users } from "lucide-react";
 
 import { BrandBar } from "@/components/brand";
+import { CorrectionRequestDialog } from "@/components/correction-request-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -153,9 +154,13 @@ function Directory({ members }: { members: DirectoryMember[] }) {
   const open = members.find((m) => m.id === openId) ?? null;
 
   async function onLock() {
-    await lock();
-    queryClient.removeQueries({ queryKey: ["member-directory"] });
-    await queryClient.invalidateQueries({ queryKey: ["member-directory"] });
+    try {
+      await lock();
+      const locked = await getMemberDirectory();
+      queryClient.setQueryData(["member-directory"], locked);
+    } catch {
+      toast.error("Could not lock member details. Please try again.");
+    }
   }
 
   return (
@@ -225,14 +230,16 @@ function ProtectedImg(props: { src: string; alt: string; className?: string }) {
 
 function DetailsDialog({ member, onClose }: { member: DirectoryMember | null; onClose: () => void }) {
   const d = member?.details ?? null;
+  const [correcting, setCorrecting] = useState(false);
   return (
-    <Dialog open={!!member} onOpenChange={(o) => !o && onClose()}>
+    <>
+    <Dialog open={!!member && !correcting} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl sm:max-w-md">
         {member ? (
           <>
             <DialogHeader className="text-left">
               <DialogTitle className="font-display text-xl">{member.name}</DialogTitle>
-              <DialogDescription>{d ? "Member details (view only)" : "This member hasn't submitted yet."}</DialogDescription>
+              <DialogDescription>{d ? "Member details" : "This member hasn't submitted yet."}</DialogDescription>
             </DialogHeader>
             {d ? (
               <div className="space-y-4">
@@ -246,12 +253,15 @@ function DetailsDialog({ member, onClose }: { member: DirectoryMember | null; on
                   <Row label="NID number" value={d.nid ?? "Not provided"} icon={IdCard} />
                   <Row label="Blood group" value={d.bloodGroup ?? "Not provided"} icon={Droplet} />
                 </dl>
+                <Button variant="outline" className="w-full" onClick={() => setCorrecting(true)}>Request a correction to my details</Button>
               </div>
             ) : null}
           </>
         ) : null}
       </DialogContent>
     </Dialog>
+    {correcting && member && d ? <CorrectionRequestDialog key={member.id} member={member} onClose={() => setCorrecting(false)} /> : null}
+    </>
   );
 }
 

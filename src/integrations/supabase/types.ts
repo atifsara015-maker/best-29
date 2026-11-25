@@ -14,6 +14,50 @@ export type Database = {
   }
   public: {
     Tables: {
+      correction_requests: {
+        Row: {
+          created_at: string
+          id: string
+          original: Json
+          photo_data: string | null
+          proposed: Json
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          submission_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          original: Json
+          photo_data?: string | null
+          proposed: Json
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submission_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          original?: Json
+          photo_data?: string | null
+          proposed?: Json
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submission_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "correction_requests_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       members: {
         Row: {
           created_at: string
@@ -137,6 +181,15 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      review_correction: {
+        Args: {
+          _approve: boolean
+          _identity_verified: boolean
+          _new_photo_path?: string
+          _request_id: string
+        }
+        Returns: undefined
       }
     }
     Enums: {

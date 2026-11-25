@@ -29,6 +29,13 @@
       "when": 1795500106342,
       "tag": "0003_member_passcode_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795587612832,
+      "tag": "0004_admin_approved_corrections",
+      "breakpoints": true
     }
   ]
 }

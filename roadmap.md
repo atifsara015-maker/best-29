@@ -10,7 +10,9 @@
 - [x] Admin dialog has exactly 4 actions: Edit Member Details, Download Member Photo, Download Member Details (PDF), Delete Submission
 - [x] Member confirmation without their name
 - [x] Part A: optional NID (10/13/17 digits) + optional blood group in member form, admin edit and PDF ("Not provided"); all 35 submissions preserved
-- [ ] Plan B task 1: members view all details behind shared Member Passcode — waiting for approval
-- [ ] Plan B task 2: members edit only their own details (server-enforced; ONE shared passcode, no individual PINs/accounts) — waiting for user to approve the ownership-verification proposal
-- [ ] Plan B task 3: header redesign (BEST29 + "ALL YOUNG GENERATION OF MIAZI BARI" subtitle, "WE FOR TOMORROW" top-right) — waiting for approval + header screenshot
+- [ ] Test existing shared Member Passcode viewing, including locked and unlocked states
+- [ ] Test existing BEST29 header on phone and desktop (written specification; screenshot unavailable)
+- [ ] Implement and test admin-approved correction requests, side-by-side review, approval/rejection, in-place updates
+- [ ] Verify preservation of current 48 members, 43 submissions, 43 photos and 2 admins (current baseline)
+- [ ] Intro animation — postponed by user; do not implement
 - [ ] Google Search Console verification tag — waiting for user to paste the tag
