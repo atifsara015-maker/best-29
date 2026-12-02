@@ -10,9 +10,9 @@
 - [x] Admin dialog has exactly 4 actions: Edit Member Details, Download Member Photo, Download Member Details (PDF), Delete Submission
 - [x] Member confirmation without their name
 - [x] Part A: optional NID (10/13/17 digits) + optional blood group in member form, admin edit and PDF ("Not provided"); all 35 submissions preserved
-- [ ] Test existing shared Member Passcode viewing, including locked and unlocked states
-- [ ] Test existing BEST29 header on phone and desktop (written specification; screenshot unavailable)
-- [ ] Implement and test admin-approved correction requests, side-by-side review, approval/rejection, in-place updates
-- [ ] Verify preservation of current 48 members, 43 submissions, 43 photos and 2 admins (current baseline)
+- [x] Test existing shared Member Passcode viewing, including locked and unlocked states; fix device locking and signed photo URLs
+- [x] Test existing BEST29 header on phone and desktop (written specification; screenshot unavailable)
+- [x] Implement and test admin-approved correction requests, side-by-side review, approval/rejection, in-place updates
+- [x] Remove temporary test records/photos and verify existing records remain unchanged during approval/rejection; live counts changed independently during the resumed session, so do not claim the historical baseline is current
 - [ ] Intro animation — postponed by user; do not implement
 - [ ] Google Search Console verification tag — waiting for user to paste the tag

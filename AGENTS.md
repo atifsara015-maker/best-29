@@ -41,4 +41,5 @@ use the editor.
 - Shared form rules live in `src/lib/validation.ts` (covered by `src/test/validation.test.ts`); optional fields (blood group, NID) are stored as NULL when blank, and the NID format is also enforced by a DB check constraint so no path can save a malformed NID.
 - Shared-passcode directory reads and correction requests validate the HttpOnly unlock cookie server-side; knowing a member ID never authorizes a submission update.
 - Corrections store snapshots separately, with one pending request per submission; the admin-only review RPC atomically verifies identity confirmation and snapshot freshness, then updates the existing row and review status. Replacement approvals retain the previous photo to avoid deleting existing data.
+- Normalize server-generated signed storage URLs to the browser-configured origin before returning them, so private images remain reachable after deployment.
 <!-- AGENT-MEMORY:END -->

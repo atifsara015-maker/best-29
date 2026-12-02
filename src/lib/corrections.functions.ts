@@ -4,6 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { correctionInputSchema, reviewInputSchema, hasCorrectionChanges, snapshotSubmission, type CorrectionDetails, type CorrectionSnapshot } from "@/lib/corrections";
 import { decodeJpegDataUrl } from "@/lib/validation";
 import { UNLOCK_COOKIE, verifyUnlockToken } from "@/lib/passcode";
+import { browserStorageUrl } from "@/lib/storage-url";
 
 export const requestMemberCorrection = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => correctionInputSchema.parse(input))
@@ -42,7 +43,7 @@ export const listCorrectionRequests = createServerFn({ method: "GET" })
       const original = r.original as unknown as CorrectionSnapshot;
       const { data: photo } = await context.supabase.storage.from("member-photos").createSignedUrl(original.photoPath, 3600);
       return { id: r.id, memberName: r.submissions?.members?.name ?? original.fullName, createdAt: r.created_at, status: r.status,
-        original, proposed: r.proposed as unknown as CorrectionDetails, originalPhotoUrl: photo?.signedUrl ?? null, proposedPhoto: r.photo_data };
+        original, proposed: r.proposed as unknown as CorrectionDetails, originalPhotoUrl: photo?.signedUrl ? browserStorageUrl(photo.signedUrl) : null, proposedPhoto: r.photo_data };
     }));
   });
 
@@ -63,7 +64,7 @@ export const reviewMemberCorrection = createServerFn({ method: "POST" })
       const { error } = await sb.storage.from("member-photos").upload(newPath, bytes, { contentType: "image/jpeg", upsert: false });
       if (error) return { ok: false, error: "Could not upload the replacement photo." };
     }
-    const { error } = await sb.rpc("review_correction", { _request_id: data.requestId, _approve: data.approve, _identity_verified: data.identityVerified, _new_photo_path: newPath });
+    const { error } = await sb.rpc("review_correction", { _request_id: data.requestId, _approve: data.approve, _identity_verified: data.identityVerified, ...(newPath ? { _new_photo_path: newPath } : {}) });
     if (error) {
       if (newPath) await sb.storage.from("member-photos").remove([newPath]);
       return { ok: false, error: error.message.includes("Details changed") ? "The member's details changed after this request. Reject it and ask for a new correction." : "Could not review this request. Refresh and try again." };

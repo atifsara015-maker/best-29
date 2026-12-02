@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { deleteCookie, getCookie, setCookie, setResponseHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
+import { browserStorageUrl } from "@/lib/storage-url";
 import {
   createUnlockToken,
   PASSCODE_MAX,
@@ -59,7 +60,7 @@ export const getMemberDirectory = createServerFn({ method: "GET" }).handler(asyn
   const urls = new Map<string, string>();
   if (paths.length > 0) {
     const { data: signed } = await supabaseAdmin.storage.from("member-photos").createSignedUrls(paths, 3600);
-    for (const s of signed ?? []) if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl);
+    for (const s of signed ?? []) if (s.path && s.signedUrl) urls.set(s.path, browserStorageUrl(s.signedUrl));
   }
   return {
     unlocked: true,
