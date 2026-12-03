@@ -205,21 +205,11 @@
   opacity: 0;
 }
 
-.logo-splash-video,
-.logo-splash-static {
-  grid-area: 1 / 1;
-  object-fit: contain;
-}
-
 .logo-splash-video {
+  object-fit: contain;
   width: min(100%, 960px);
   aspect-ratio: 16 / 9;
   max-height: 100dvh;
-}
-
-.logo-splash-static {
-  width: min(45vw, 240px);
-  aspect-ratio: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
