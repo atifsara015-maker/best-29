@@ -69,6 +69,7 @@
 }
 
 :root {
+  --splash-background: oklch(1 0 0);
   --radius: 0.875rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.24 0.05 262);
@@ -184,5 +185,45 @@
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+.logo-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--splash-background);
+  opacity: 1;
+  transition: opacity 450ms ease;
+  touch-action: none;
+}
+
+.logo-splash-exiting {
+  opacity: 0;
+}
+
+.logo-splash-video,
+.logo-splash-static {
+  grid-area: 1 / 1;
+  object-fit: contain;
+}
+
+.logo-splash-video {
+  width: min(100%, 960px);
+  aspect-ratio: 16 / 9;
+  max-height: 100dvh;
+}
+
+.logo-splash-static {
+  width: min(45vw, 240px);
+  aspect-ratio: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-splash {
+    transition: none;
   }
 }

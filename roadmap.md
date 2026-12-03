@@ -14,5 +14,5 @@
 - [x] Test existing BEST29 header on phone and desktop (written specification; screenshot unavailable)
 - [x] Implement and test admin-approved correction requests, side-by-side review, approval/rejection, in-place updates
 - [x] Remove temporary test records/photos and verify existing records remain unchanged during approval/rejection; live counts changed independently during the resumed session, so do not claim the historical baseline is current
-- [ ] Intro animation — postponed by user; do not implement
+- [x] Connect unchanged V2 video to the opening splash; desktop/mobile-browser playback, transition, fallback, and navigation tested; not published
 - [ ] Google Search Console verification tag — waiting for user to paste the tag

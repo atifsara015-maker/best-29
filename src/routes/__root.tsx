@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
+import { LogoSplash } from "@/components/logo-splash";
 
 function NotFoundComponent() {
   return (
@@ -111,7 +112,7 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        {children}
+        <LogoSplash>{children}</LogoSplash>
         <Scripts />
       </body>
     </html>
