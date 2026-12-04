@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { BrandBar } from "@/components/brand";
+import { InstallAppButton } from "@/components/install-app-button";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -86,14 +87,17 @@ function PortalPage() {
             </p>
           </div>
           <div className="crimson-rule mt-7 opacity-60" />
-          <div className="mt-4 flex items-center gap-4 text-xs text-brand-muted">
-            <span>
-              <strong className="font-semibold text-brand-foreground">{roster.length}</strong> registered
-            </span>
-            <span className="size-1 rounded-full bg-crimson-light" />
-            <span>
-              <strong className="font-semibold text-brand-foreground">{submittedCount}</strong> submitted
-            </span>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-brand-muted">
+            <div className="flex items-center gap-4">
+              <span>
+                <strong className="font-semibold text-brand-foreground">{roster.length}</strong> registered
+              </span>
+              <span className="size-1 rounded-full bg-crimson-light" />
+              <span>
+                <strong className="font-semibold text-brand-foreground">{submittedCount}</strong> submitted
+              </span>
+            </div>
+            <InstallAppButton />
           </div>
         </div>
       </header>
