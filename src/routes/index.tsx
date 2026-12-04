@@ -47,6 +47,10 @@ export const Route = createFileRoute("/")({
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      {
+        name: "google-site-verification",
+        content: "VCXYzprpro7GorD4MeqCnMG8iQPyX2PtnQuiRD4QfxY",
+      },
     ],
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(rosterQuery),
