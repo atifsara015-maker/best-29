@@ -1,3 +1,4 @@
+import { BRAND_LOGO_URL } from "@/lib/brand-logo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -32,27 +33,50 @@ const rosterQuery = queryOptions({
   queryFn: () => getRoster(),
 });
 
+const SITE_URL = "https://best29.lovable.app/";
+const FACEBOOK_URL = "";
+
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "Best29 Member Portal — Submit your details" },
-      {
-        name: "description",
-        content: "Best29 members: find your name and securely submit your photo and details.",
-      },
-      { property: "og:title", content: "Best29 Member Portal" },
-      {
-        property: "og:description",
-        content: "Find your name and securely submit your member details to Best29.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-      {
-        name: "google-site-verification",
-        content: "VCXYzprpro7GorD4MeqCnMG8iQPyX2PtnQuiRD4QfxY",
-      },
-    ],
-  }),
+  head: () => {
+    const title = "BEST29 | Best-29 Feni – Official Website";
+    const description =
+      "BEST29 (Best 29) is a youth community organization in Feni, Bangladesh — All Young Generation of Miazi Bari. Official website and member portal.";
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { name: "keywords", content: "BEST29, Best 29, Best-29, Best-29 Feni, BEST29 Feni, Miazi Bari, Feni Bangladesh" },
+        { name: "robots", content: "index, follow" },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:type", content: "website" },
+        { property: "og:url", content: SITE_URL },
+        { property: "og:site_name", content: "BEST29" },
+        { name: "twitter:card", content: "summary_large_image" },
+        {
+          name: "google-site-verification",
+          content: "VCXYzprpro7GorD4MeqCnMG8iQPyX2PtnQuiRD4QfxY",
+        },
+      ],
+      links: [{ rel: "canonical", href: SITE_URL }],
+      scripts: [
+        {
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            name: "BEST29",
+            alternateName: ["Best 29", "Best-29", "Best-29 Feni", "BEST29 Feni", "All Young Generation of Miazi Bari"],
+            slogan: "We for Tomorrow",
+            url: SITE_URL,
+            logo: BRAND_LOGO_URL,
+            address: { "@type": "PostalAddress", addressLocality: "Feni", addressCountry: "BD" },
+            sameAs: [FACEBOOK_URL].filter(Boolean),
+          }),
+        },
+      ],
+    };
+  },
   loader: ({ context }) => context.queryClient.ensureQueryData(rosterQuery),
   component: PortalPage,
 });
@@ -143,6 +167,16 @@ function PortalPage() {
             Admin login
           </Link>
         </div>
+
+        <section aria-labelledby="about-best29" className="mt-10 rounded-2xl border bg-card p-5 text-sm leading-relaxed text-muted-foreground">
+          <h2 id="about-best29" className="text-base font-semibold text-foreground">About BEST29</h2>
+          <p className="mt-2">
+            BEST29 (Best-29) is a community organization of the young generation of Miazi Bari in Feni, Bangladesh.
+            Guided by our motto "We for Tomorrow", members work together on community activities, social welfare and
+            youth initiatives for our area.
+          </p>
+          <p className="mt-2">This is the official BEST29 website and member portal.</p>
+        </section>
       </main>
     </div>
   );
