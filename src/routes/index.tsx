@@ -9,6 +9,12 @@ import {
   Camera,
   Check,
   ChevronRight,
+  ClipboardList,
+  Home,
+  Info,
+  Mail,
+  Menu,
+  X,
   Droplet,
   Facebook,
   Loader2,
@@ -18,7 +24,7 @@ import {
   Users,
 } from "lucide-react";
 
-import { BrandBar } from "@/components/brand";
+import { BRAND_SUBTITLE, Crest, Motto } from "@/components/brand";
 import { InstallAppButton } from "@/components/install-app-button";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -91,106 +97,267 @@ function initials(name: string) {
     .join("");
 }
 
+const NAV = [
+  { label: "Home", href: "#home", icon: Home },
+  { label: "Members", to: "/members", icon: Users },
+  { label: "Submissions", href: "#submit", icon: ClipboardList },
+  { label: "About BEST29", href: "#about", icon: Info },
+  { label: "Contact", href: "#contact", icon: Mail },
+  { label: "Admin Login", to: "/auth", icon: Lock },
+] as const;
+
+function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+  const cls =
+    "flex h-12 items-center gap-3 rounded-xl px-4 text-sm font-medium text-brand-muted transition-colors hover:bg-white/10 hover:text-brand-foreground";
+  return (
+    <nav aria-label="Main" className="flex flex-col gap-1">
+      {NAV.map((item) =>
+        "to" in item ? (
+          <Link key={item.label} to={item.to} className={cls} onClick={onNavigate}>
+            <item.icon className="size-5 shrink-0" /> {item.label}
+          </Link>
+        ) : (
+          <a key={item.label} href={item.href} className={cls} onClick={onNavigate}>
+            <item.icon className="size-5 shrink-0" /> {item.label}
+          </a>
+        ),
+      )}
+    </nav>
+  );
+}
+
 function PortalPage() {
   const { data: roster } = useSuspenseQuery(rosterQuery);
   const [selected, setSelected] = useState<RosterEntry | null>(null);
   const [doneName, setDoneName] = useState<string | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const submittedCount = roster.filter((r) => r.submitted).length;
+  const scrollToSubmit = () => document.getElementById("submit")?.scrollIntoView({ behavior: "smooth" });
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="bg-brand-gradient text-brand-foreground">
-        <div className="mx-auto max-w-xl px-5 pb-24 pt-[max(1.25rem,env(safe-area-inset-top))]">
-          <BrandBar />
-          <div className="mt-8 animate-rise">
-            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-crimson-light">Welcome, member</p>
-            <h1 className="mt-2 text-[2rem] font-semibold leading-[1.1] sm:text-4xl">
-              {selected ? "Your details" : doneName ? "All done" : "Find your name"}
-            </h1>
-            <p className="mt-3 max-w-sm text-sm leading-relaxed text-brand-muted">
-              {selected
-                ? "Add your passport-size photo and a few details. It only takes a minute."
-                : doneName
-                  ? "Thank you for completing your Best29 member details."
-                  : "Search for your registered name, select it, and submit your information securely."}
-            </p>
-          </div>
-          <div className="crimson-rule mt-7 opacity-60" />
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-brand-muted">
-            <div className="flex items-center gap-4">
-              <span>
-                <strong className="font-semibold text-brand-foreground">{roster.length}</strong> registered
-              </span>
-              <span className="size-1 rounded-full bg-crimson-light" />
-              <span>
-                <strong className="font-semibold text-brand-foreground">{submittedCount}</strong> submitted
-              </span>
-            </div>
-            <InstallAppButton />
-          </div>
+    <div className="min-h-screen bg-muted/40 lg:flex">
+      {/* Desktop sidebar */}
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-brand-gradient px-4 py-6 text-brand-foreground lg:flex">
+        <div className="flex flex-col items-center gap-2 px-2 pb-6 text-center">
+          <Crest className="size-20 rounded-full p-1.5" />
+          <span className="font-display text-2xl font-semibold tracking-wide">
+            BEST<span className="text-crimson-light">29</span>
+          </span>
+          <span className="text-[10px] uppercase tracking-[0.12em] text-brand-muted">{BRAND_SUBTITLE}</span>
         </div>
+        <div className="crimson-rule mb-4 opacity-60" />
+        <NavLinks />
+        <div className="mt-auto pt-6">
+          <InstallAppButton />
+        </div>
+      </aside>
+
+      {/* Mobile top bar */}
+      <header className="sticky top-0 z-40 bg-brand-gradient text-brand-foreground lg:hidden">
+        <div className="flex items-center justify-between gap-3 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+          <a href="#home" className="flex min-w-0 items-center gap-2.5">
+            <Crest className="size-10 rounded-full p-0.5" />
+            <span className="font-display text-xl font-semibold tracking-wide">
+              BEST<span className="text-crimson-light">29</span>
+            </span>
+          </a>
+          <button
+            type="button"
+            onClick={() => setMenuOpen((o) => !o)}
+            aria-expanded={menuOpen}
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/10"
+          >
+            {menuOpen ? <X className="size-6" /> : <Menu className="size-6" />}
+          </button>
+        </div>
+        {menuOpen ? (
+          <div className="border-t border-white/10 px-3 pb-4 pt-2">
+            <NavLinks onNavigate={() => setMenuOpen(false)} />
+            <div className="mt-2 px-1">
+              <InstallAppButton />
+            </div>
+          </div>
+        ) : null}
       </header>
 
-      <main className="mx-auto -mt-16 max-w-xl px-4 pb-10">
-        {doneName ? (
-          <SuccessCard onBack={() => setDoneName(null)} />
-        ) : selected ? (
-          <MemberForm
-            member={selected}
-            onBack={() => setSelected(null)}
-            onDone={(name) => {
-              setSelected(null);
-              setDoneName(name);
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
-          />
-        ) : (
-          <NameSearch
-            roster={roster}
-            onSelect={(m) => {
-              setSelected(m);
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
-          />
-        )}
+      <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-10 lg:py-8">
+        <div className="mx-auto max-w-5xl space-y-6">
+          {/* Hero banner */}
+          <section
+            id="home"
+            className="relative scroll-mt-24 overflow-hidden rounded-3xl bg-brand-gradient p-6 text-brand-foreground shadow-card sm:p-10"
+          >
+            <div className="grid items-center gap-6 md:grid-cols-[minmax(0,1fr)_auto]">
+              <div className="min-w-0">
+                <Motto />
+                <h1 className="mt-3 font-display text-5xl font-semibold tracking-wide sm:text-6xl">
+                  BEST<span className="text-crimson-light">29</span>
+                </h1>
+                <p className="mt-2 text-xs uppercase tracking-[0.14em] text-brand-muted sm:text-sm">{BRAND_SUBTITLE}</p>
+                <p className="mt-4 max-w-lg text-sm leading-relaxed text-brand-muted sm:text-base">
+                  A community organization of the young generation of Miazi Bari in Feni, Bangladesh — working
+                  together on community activities, social welfare and youth initiatives.
+                </p>
+                <div className="mt-5 flex flex-wrap items-center gap-4 text-xs text-brand-muted">
+                  <span>
+                    <strong className="font-semibold text-brand-foreground">{roster.length}</strong> registered
+                  </span>
+                  <span className="size-1 rounded-full bg-crimson-light" />
+                  <span>
+                    <strong className="font-semibold text-brand-foreground">{submittedCount}</strong> submitted
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-center gap-4 md:flex-col">
+                <div className="grid size-28 shrink-0 place-items-center rounded-full border-4 border-crimson-light bg-card text-center shadow-crimson sm:size-32">
+                  <div>
+                    <div className="font-display text-4xl font-semibold leading-none text-crimson">20</div>
+                    <div className="mt-1 text-[10px] font-semibold uppercase tracking-[0.15em] text-brand">Years of</div>
+                    <div className="text-[10px] font-semibold uppercase tracking-[0.15em] text-brand">Service</div>
+                  </div>
+                </div>
+                <p className="text-xs text-brand-muted md:text-center">Serving our community</p>
+              </div>
+            </div>
+          </section>
 
-        <div className="mt-8 flex flex-col items-center gap-3 text-center text-xs text-muted-foreground">
-          <Button asChild variant="outline" className="h-11 rounded-xl">
-            <Link to="/members">
-              <Users /> View member details
-            </Link>
-          </Button>
-          <p className="flex items-center gap-1.5">
-            <Lock className="size-3.5 text-crimson" />
-            Submitted details are visible only with the Best29 member passcode.
-          </p>
-          <Link to="/auth" className="font-medium text-primary underline-offset-4 hover:underline">
-            Admin login
-          </Link>
+          {/* Action cards */}
+          <section className="grid gap-4 md:grid-cols-3" aria-label="Quick actions">
+            <ActionCard
+              icon={<Users className="size-6" />}
+              title="View Member Details"
+              text="Open the member directory with the Best29 passcode."
+              render={(cls, body) => (
+                <Link to="/members" className={cls}>
+                  {body}
+                </Link>
+              )}
+            />
+            <ActionCard
+              icon={<ShieldCheck className="size-6" />}
+              title="Admin Login"
+              text="Secure access for BEST29 administrators."
+              render={(cls, body) => (
+                <Link to="/auth" className={cls}>
+                  {body}
+                </Link>
+              )}
+            />
+            <ActionCard
+              icon={<Facebook className="size-6" />}
+              title="Follow on Facebook"
+              text="News and activities on our official page."
+              render={(cls, body) => (
+                <a href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer" className={cls}>
+                  {body}
+                </a>
+              )}
+            />
+          </section>
+
+          {/* Member submission */}
+          <section id="submit" className="scroll-mt-24">
+            <div className="mb-3 flex items-end justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="text-lg font-semibold text-foreground">
+                  {selected ? "Your details" : doneName ? "All done" : "Submit your details"}
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  {selected
+                    ? "Add your passport-size photo and a few details."
+                    : doneName
+                      ? "Thank you for completing your Best29 member details."
+                      : "Search for your registered name, select it, and submit securely."}
+                </p>
+              </div>
+            </div>
+            <div className="max-w-2xl">
+              {doneName ? (
+                <SuccessCard onBack={() => setDoneName(null)} />
+              ) : selected ? (
+                <MemberForm
+                  member={selected}
+                  onBack={() => setSelected(null)}
+                  onDone={(name) => {
+                    setSelected(null);
+                    setDoneName(name);
+                    scrollToSubmit();
+                  }}
+                />
+              ) : (
+                <NameSearch
+                  roster={roster}
+                  onSelect={(m) => {
+                    setSelected(m);
+                    scrollToSubmit();
+                  }}
+                />
+              )}
+              <p className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Lock className="size-3.5 text-crimson" />
+                Submitted details are visible only with the Best29 member passcode.
+              </p>
+            </div>
+          </section>
+
+          {/* About */}
+          <section
+            id="about"
+            aria-labelledby="about-best29"
+            className="scroll-mt-24 rounded-2xl border bg-card p-6 text-sm leading-relaxed text-muted-foreground shadow-card"
+          >
+            <h2 id="about-best29" className="text-lg font-semibold text-foreground">About BEST29</h2>
+            <div className="crimson-rule mt-3 w-16" />
+            <p className="mt-3">
+              BEST29 (Best-29) is a community organization of the young generation of Miazi Bari in Feni, Bangladesh.
+              Guided by our motto "We for Tomorrow", members work together on community activities, social welfare and
+              youth initiatives for our area.
+            </p>
+            <p className="mt-2">This is the official BEST29 website and member portal.</p>
+            <div id="contact" className="mt-4 scroll-mt-24 border-t pt-4">
+              <h3 className="font-semibold text-foreground">Contact</h3>
+              <p className="mt-1">Reach BEST29 through our official Facebook page.</p>
+              <a
+                href={FACEBOOK_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-2 inline-flex items-center gap-1.5 font-medium text-primary underline-offset-4 hover:underline"
+              >
+                <Facebook className="size-4" />
+                Follow BEST29 on Facebook
+              </a>
+            </div>
+          </section>
         </div>
-
-        <section aria-labelledby="about-best29" className="mt-10 rounded-2xl border bg-card p-5 text-sm leading-relaxed text-muted-foreground">
-          <h2 id="about-best29" className="text-base font-semibold text-foreground">About BEST29</h2>
-          <p className="mt-2">
-            BEST29 (Best-29) is a community organization of the young generation of Miazi Bari in Feni, Bangladesh.
-            Guided by our motto "We for Tomorrow", members work together on community activities, social welfare and
-            youth initiatives for our area.
-          </p>
-          <p className="mt-2">This is the official BEST29 website and member portal.</p>
-          <p className="mt-3">
-            <a
-              href={FACEBOOK_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 font-medium text-primary underline-offset-4 hover:underline"
-            >
-              <Facebook className="size-4" />
-              Follow BEST29 on Facebook
-            </a>
-          </p>
-        </section>
       </main>
     </div>
+  );
+}
+
+function ActionCard({
+  icon,
+  title,
+  text,
+  render,
+}: {
+  icon: ReactNode;
+  title: string;
+  text: string;
+  render: (className: string, body: ReactNode) => ReactNode;
+}) {
+  const cls =
+    "group flex min-h-24 items-center gap-4 rounded-2xl border bg-card p-5 shadow-card transition-all hover:-translate-y-0.5 hover:border-crimson/40";
+  return render(
+    cls,
+    <>
+      <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-brand text-brand-foreground">{icon}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold text-foreground">{title}</span>
+        <span className="mt-0.5 block text-xs text-muted-foreground">{text}</span>
+      </span>
+      <ChevronRight className="size-5 shrink-0 text-crimson transition-transform group-hover:translate-x-0.5" />
+    </>,
   );
 }
 
