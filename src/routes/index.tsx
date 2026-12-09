@@ -10,6 +10,7 @@ import {
   Check,
   ChevronRight,
   Droplet,
+  Facebook,
   Loader2,
   Lock,
   Search,
@@ -34,7 +35,7 @@ const rosterQuery = queryOptions({
 });
 
 const SITE_URL = "https://best29.lovable.app/";
-const FACEBOOK_URL = "";
+const FACEBOOK_URL = "https://www.facebook.com/best29miazibari";
 
 export const Route = createFileRoute("/")({
   head: () => {
@@ -176,6 +177,17 @@ function PortalPage() {
             youth initiatives for our area.
           </p>
           <p className="mt-2">This is the official BEST29 website and member portal.</p>
+          <p className="mt-3">
+            <a
+              href={FACEBOOK_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 font-medium text-primary underline-offset-4 hover:underline"
+            >
+              <Facebook className="size-4" />
+              Follow BEST29 on Facebook
+            </a>
+          </p>
         </section>
       </main>
     </div>
