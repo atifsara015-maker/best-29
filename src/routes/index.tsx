@@ -106,19 +106,19 @@ const NAV = [
   { label: "Admin Login", to: "/auth", icon: Lock },
 ] as const;
 
-function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+function NavLinks({ onNavigate, compact = false }: { onNavigate?: () => void; compact?: boolean }) {
   const cls =
-    "flex h-12 items-center gap-3 rounded-xl px-4 text-sm font-medium text-brand-muted transition-colors hover:bg-white/10 hover:text-brand-foreground";
+    cn("flex h-12 items-center gap-3 rounded-xl px-4 text-sm font-medium text-brand-muted transition-colors hover:bg-brand-foreground/10 hover:text-brand-foreground", compact && "justify-center px-0");
   return (
     <nav aria-label="Main" className="flex flex-col gap-1">
       {NAV.map((item) =>
         "to" in item ? (
-          <Link key={item.label} to={item.to} className={cls} onClick={onNavigate}>
-            <item.icon className="size-5 shrink-0" /> {item.label}
+          <Link key={item.label} to={item.to} className={cls} onClick={onNavigate} title={item.label}>
+            <item.icon className="size-5 shrink-0" /> <span className={compact ? "sr-only" : ""}>{item.label}</span>
           </Link>
         ) : (
-          <a key={item.label} href={item.href} className={cls} onClick={onNavigate}>
-            <item.icon className="size-5 shrink-0" /> {item.label}
+          <a key={item.label} href={item.href} className={cls} onClick={onNavigate} title={item.label}>
+            <item.icon className="size-5 shrink-0" /> <span className={compact ? "sr-only" : ""}>{item.label}</span>
           </a>
         ),
       )}
@@ -131,23 +131,27 @@ function PortalPage() {
   const [selected, setSelected] = useState<RosterEntry | null>(null);
   const [doneName, setDoneName] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const submittedCount = roster.filter((r) => r.submitted).length;
   const scrollToSubmit = () => document.getElementById("submit")?.scrollIntoView({ behavior: "smooth" });
 
   return (
     <div className="min-h-screen bg-muted/40 lg:flex">
       {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-brand-gradient px-4 py-6 text-brand-foreground lg:flex">
+      <aside className={cn("sticky top-0 hidden h-screen shrink-0 flex-col overflow-y-auto bg-brand-gradient px-4 py-6 text-brand-foreground lg:flex", sidebarCollapsed ? "w-20" : "w-64")}>
+        <button type="button" onClick={() => setSidebarCollapsed((value) => !value)} aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!sidebarCollapsed} className="mb-4 grid size-11 shrink-0 place-items-center self-end rounded-xl bg-brand-foreground/10">
+          <Menu className="size-5" />
+        </button>
         <div className="flex flex-col items-center gap-2 px-2 pb-6 text-center">
-          <Crest className="size-20 rounded-full p-1.5" />
-          <span className="font-display text-2xl font-semibold tracking-wide">
+          <Crest className={cn("rounded-full p-1.5", sidebarCollapsed ? "size-11" : "size-20")} />
+          <span className={cn("font-display text-2xl font-semibold tracking-wide", sidebarCollapsed && "hidden")}>
             BEST<span className="text-crimson-light">29</span>
           </span>
-          <span className="text-[10px] uppercase tracking-[0.12em] text-brand-muted">{BRAND_SUBTITLE}</span>
+          <span className={cn("text-[10px] uppercase tracking-[0.12em] text-brand-muted", sidebarCollapsed && "hidden")}>{BRAND_SUBTITLE}</span>
         </div>
         <div className="crimson-rule mb-4 opacity-60" />
-        <NavLinks />
-        <div className="mt-auto pt-6">
+        <NavLinks compact={sidebarCollapsed} />
+        <div className={cn("mt-auto pt-6", sidebarCollapsed && "hidden")}>
           <InstallAppButton />
         </div>
       </aside>
@@ -161,22 +165,22 @@ function PortalPage() {
               BEST<span className="text-crimson-light">29</span>
             </span>
           </a>
+          <div className="flex shrink-0 items-center gap-2">
+          <InstallAppButton />
           <button
             type="button"
             onClick={() => setMenuOpen((o) => !o)}
             aria-expanded={menuOpen}
             aria-label={menuOpen ? "Close menu" : "Open menu"}
-            className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/10"
+            className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-foreground/10"
           >
             {menuOpen ? <X className="size-6" /> : <Menu className="size-6" />}
           </button>
+          </div>
         </div>
         {menuOpen ? (
-          <div className="border-t border-white/10 px-3 pb-4 pt-2">
+          <div className="border-t border-brand-foreground/10 px-3 pb-4 pt-2">
             <NavLinks onNavigate={() => setMenuOpen(false)} />
-            <div className="mt-2 px-1">
-              <InstallAppButton />
-            </div>
           </div>
         ) : null}
       </header>
@@ -256,6 +260,35 @@ function PortalPage() {
             />
           </section>
 
+          {/* About */}
+          <section
+            id="about"
+            aria-labelledby="about-best29"
+            className="scroll-mt-24 rounded-2xl border bg-card p-6 text-sm leading-relaxed text-muted-foreground shadow-card"
+          >
+            <h2 id="about-best29" className="text-lg font-semibold text-foreground">About BEST29</h2>
+            <div className="crimson-rule mt-3 w-16" />
+            <p className="mt-3">
+              BEST29 (Best-29) is a community organization of the young generation of Miazi Bari in Feni, Bangladesh.
+              Guided by our motto "We for Tomorrow", members work together on community activities, social welfare and
+              youth initiatives for our area.
+            </p>
+            <p className="mt-2">This is the official BEST29 website and member portal.</p>
+            <div id="contact" className="mt-4 scroll-mt-24 border-t pt-4">
+              <h3 className="font-semibold text-foreground">Contact</h3>
+              <p className="mt-1">Reach BEST29 through our official Facebook page.</p>
+              <a
+                href={FACEBOOK_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-2 inline-flex items-center gap-1.5 font-medium text-primary underline-offset-4 hover:underline"
+              >
+                <Facebook className="size-4" />
+                Follow BEST29 on Facebook
+              </a>
+            </div>
+          </section>
+
           {/* Member submission */}
           <section id="submit" className="scroll-mt-24">
             <div className="mb-3 flex items-end justify-between gap-3">
@@ -301,34 +334,7 @@ function PortalPage() {
             </div>
           </section>
 
-          {/* About */}
-          <section
-            id="about"
-            aria-labelledby="about-best29"
-            className="scroll-mt-24 rounded-2xl border bg-card p-6 text-sm leading-relaxed text-muted-foreground shadow-card"
-          >
-            <h2 id="about-best29" className="text-lg font-semibold text-foreground">About BEST29</h2>
-            <div className="crimson-rule mt-3 w-16" />
-            <p className="mt-3">
-              BEST29 (Best-29) is a community organization of the young generation of Miazi Bari in Feni, Bangladesh.
-              Guided by our motto "We for Tomorrow", members work together on community activities, social welfare and
-              youth initiatives for our area.
-            </p>
-            <p className="mt-2">This is the official BEST29 website and member portal.</p>
-            <div id="contact" className="mt-4 scroll-mt-24 border-t pt-4">
-              <h3 className="font-semibold text-foreground">Contact</h3>
-              <p className="mt-1">Reach BEST29 through our official Facebook page.</p>
-              <a
-                href={FACEBOOK_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-2 inline-flex items-center gap-1.5 font-medium text-primary underline-offset-4 hover:underline"
-              >
-                <Facebook className="size-4" />
-                Follow BEST29 on Facebook
-              </a>
-            </div>
-          </section>
+
         </div>
       </main>
     </div>

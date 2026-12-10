@@ -16,3 +16,6 @@
 - [x] Remove temporary test records/photos and verify existing records remain unchanged during approval/rejection; live counts changed independently during the resumed session, so do not claim the historical baseline is current
 - [x] Connect unchanged V2 video to the opening splash; desktop/mobile-browser playback, transition, fallback, and navigation tested; not published
 - [ ] Google Search Console verification tag — waiting for user to paste the tag
+
+- [x] Refresh homepage with sidebar, banner, three action cards and About; desktop/mobile navigation and existing search verified.
+- [ ] Compare top reference design — waiting for the reference image upload.

@@ -43,4 +43,5 @@ use the editor.
 - Corrections store snapshots separately, with one pending request per submission; the admin-only review RPC atomically verifies identity confirmation and snapshot freshness, then updates the existing row and review status. Replacement approvals retain the previous photo to avoid deleting existing data.
 - Normalize server-generated signed storage URLs to the browser-configured origin before returning them, so private images remain reachable after deployment.
 - Mount the logo splash in RootShell once per document opening, using the unchanged video asset and bounded static-logo fallback; in-app navigation must not replay it or alter the destination.
+- Homepage navigation uses existing /members and /auth routes; Submissions, About and Contact scroll to homepage sections so the redesign does not bypass existing access checks.
 <!-- AGENT-MEMORY:END -->
