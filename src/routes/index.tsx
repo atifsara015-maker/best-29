@@ -13,6 +13,7 @@ import {
   Home,
   Info,
   Mail,
+  Megaphone,
   Menu,
   X,
   Droplet,
@@ -24,7 +25,7 @@ import {
   Users,
 } from "lucide-react";
 
-import { BRAND_SUBTITLE, Crest, Motto } from "@/components/brand";
+import { BRAND_SUBTITLE, Crest } from "@/components/brand";
 import { InstallAppButton } from "@/components/install-app-button";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -117,7 +118,7 @@ function NavLinks({ onNavigate, compact = false }: { onNavigate?: () => void; co
             <item.icon className="size-5 shrink-0" /> <span className={compact ? "sr-only" : ""}>{item.label}</span>
           </Link>
         ) : (
-          <a key={item.label} href={item.href} className={cls} onClick={onNavigate} title={item.label}>
+          <a key={item.label} href={item.href} className={cn(cls, item.label === "Home" && "bg-primary text-primary-foreground shadow-sm")} onClick={onNavigate} title={item.label}>
             <item.icon className="size-5 shrink-0" /> <span className={compact ? "sr-only" : ""}>{item.label}</span>
           </a>
         ),
@@ -138,18 +139,17 @@ function PortalPage() {
   return (
     <div className="min-h-screen bg-muted/40 lg:flex">
       {/* Desktop sidebar */}
-      <aside className={cn("sticky top-0 hidden h-screen shrink-0 flex-col overflow-y-auto bg-brand-gradient px-4 py-6 text-brand-foreground lg:flex", sidebarCollapsed ? "w-20" : "w-64")}>
-        <button type="button" onClick={() => setSidebarCollapsed((value) => !value)} aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!sidebarCollapsed} className="mb-4 grid size-11 shrink-0 place-items-center self-end rounded-xl bg-brand-foreground/10">
+      <aside className={cn("sticky top-0 hidden h-screen shrink-0 flex-col overflow-y-auto bg-brand-gradient px-4 pb-6 text-brand-foreground lg:flex", sidebarCollapsed ? "w-20" : "w-64")}>
+        <div className="relative -mx-4 mb-5 flex min-h-32 items-center justify-center gap-2 bg-card px-4 py-6 text-brand">
+          <Crest className={cn("rounded-full p-0", sidebarCollapsed ? "size-11" : "size-16")} />
+          {!sidebarCollapsed && <div className="min-w-0">
+            <div className="text-3xl font-extrabold tracking-tight"><span className="text-crimson">BEST</span>29</div>
+            <p className="text-xs font-bold italic">“We for Tomorrow”</p>
+          </div>}
+        </div>
+        <button type="button" onClick={() => setSidebarCollapsed((value) => !value)} aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!sidebarCollapsed} className="mb-3 grid size-11 shrink-0 place-items-center self-end rounded-xl bg-brand-foreground/10">
           <Menu className="size-5" />
         </button>
-        <div className="flex flex-col items-center gap-2 px-2 pb-6 text-center">
-          <Crest className={cn("rounded-full p-1.5", sidebarCollapsed ? "size-11" : "size-20")} />
-          <span className={cn("font-display text-2xl font-semibold tracking-wide", sidebarCollapsed && "hidden")}>
-            BEST<span className="text-crimson-light">29</span>
-          </span>
-          <span className={cn("text-[10px] uppercase tracking-[0.12em] text-brand-muted", sidebarCollapsed && "hidden")}>{BRAND_SUBTITLE}</span>
-        </div>
-        <div className="crimson-rule mb-4 opacity-60" />
         <NavLinks compact={sidebarCollapsed} />
         <div className={cn("mt-auto pt-6", sidebarCollapsed && "hidden")}>
           <InstallAppButton />
@@ -185,43 +185,24 @@ function PortalPage() {
         ) : null}
       </header>
 
-      <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-10 lg:py-8">
+      <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-6 lg:py-5">
         <div className="mx-auto max-w-5xl space-y-6">
-          {/* Hero banner */}
-          <section
-            id="home"
-            className="relative scroll-mt-24 overflow-hidden rounded-3xl bg-brand-gradient p-6 text-brand-foreground shadow-card sm:p-10"
-          >
-            <div className="grid items-center gap-6 md:grid-cols-[minmax(0,1fr)_auto]">
-              <div className="min-w-0">
-                <Motto />
-                <h1 className="mt-3 font-display text-5xl font-semibold tracking-wide sm:text-6xl">
-                  BEST<span className="text-crimson-light">29</span>
-                </h1>
-                <p className="mt-2 text-xs uppercase tracking-[0.14em] text-brand-muted sm:text-sm">{BRAND_SUBTITLE}</p>
-                <p className="mt-4 max-w-lg text-sm leading-relaxed text-brand-muted sm:text-base">
-                  A community organization of the young generation of Miazi Bari in Feni, Bangladesh — working
-                  together on community activities, social welfare and youth initiatives.
+          {/* Reference-inspired banner; the official logo remains unchanged. */}
+          <section id="home" className="best29-reference-banner relative isolate scroll-mt-24 overflow-hidden rounded-3xl px-6 py-9 text-brand shadow-card sm:px-10 sm:py-10">
+            <span className="best29-ribbon best29-ribbon-top" aria-hidden="true" />
+            <span className="best29-ribbon best29-ribbon-bottom" aria-hidden="true" />
+            <div className="relative grid items-center gap-6 md:grid-cols-[minmax(0,1fr)_auto]">
+              <div className="min-w-0 text-center">
+                <h1 className="font-sans text-5xl font-extrabold tracking-tight sm:text-7xl"><span className="text-crimson">BEST</span>29</h1>
+                <p className="mt-1 font-display text-2xl font-semibold italic sm:text-3xl">“We for Tomorrow”</p>
+                <p className="mx-auto mt-4 max-w-xl text-base font-medium leading-relaxed">
+                  A community organization of the young generation<br className="hidden xl:block" /> of Miazi Bari in Feni, Bangladesh.
                 </p>
-                <div className="mt-5 flex flex-wrap items-center gap-4 text-xs text-brand-muted">
-                  <span>
-                    <strong className="font-semibold text-brand-foreground">{roster.length}</strong> registered
-                  </span>
-                  <span className="size-1 rounded-full bg-crimson-light" />
-                  <span>
-                    <strong className="font-semibold text-brand-foreground">{submittedCount}</strong> submitted
-                  </span>
-                </div>
+                <p className="mt-3 text-[10px] font-normal uppercase tracking-[0.14em] text-muted-foreground">{BRAND_SUBTITLE}</p>
               </div>
-              <div className="flex items-center gap-4 md:flex-col">
-                <div className="grid size-28 shrink-0 place-items-center rounded-full border-4 border-crimson-light bg-card text-center shadow-crimson sm:size-32">
-                  <div>
-                    <div className="font-display text-4xl font-semibold leading-none text-crimson">20</div>
-                    <div className="mt-1 text-[10px] font-semibold uppercase tracking-[0.15em] text-brand">Years of</div>
-                    <div className="text-[10px] font-semibold uppercase tracking-[0.15em] text-brand">Service</div>
-                  </div>
-                </div>
-                <p className="text-xs text-brand-muted md:text-center">Serving our community</p>
+              <div className="flex items-center justify-center gap-2 md:pr-2" aria-label="20 Years of Service">
+                <span className="best29-anniversary text-7xl font-extrabold italic leading-none tracking-tighter sm:text-8xl">20</span>
+                <span className="text-left"><span className="block text-xl font-semibold italic">Years</span><span className="block text-xs font-medium">of Service</span></span>
               </div>
             </div>
           </section>
@@ -230,6 +211,7 @@ function PortalPage() {
           <section className="grid gap-4 md:grid-cols-3" aria-label="Quick actions">
             <ActionCard
               icon={<Users className="size-6" />}
+              tone="members"
               title="View Member Details"
               text="Open the member directory with the Best29 passcode."
               render={(cls, body) => (
@@ -240,6 +222,7 @@ function PortalPage() {
             />
             <ActionCard
               icon={<ShieldCheck className="size-6" />}
+              tone="admin"
               title="Admin Login"
               text="Secure access for BEST29 administrators."
               render={(cls, body) => (
@@ -250,6 +233,7 @@ function PortalPage() {
             />
             <ActionCard
               icon={<Facebook className="size-6" />}
+              tone="facebook"
               title="Follow on Facebook"
               text="News and activities on our official page."
               render={(cls, body) => (
@@ -264,10 +248,9 @@ function PortalPage() {
           <section
             id="about"
             aria-labelledby="about-best29"
-            className="scroll-mt-24 rounded-2xl border bg-card p-6 text-sm leading-relaxed text-muted-foreground shadow-card"
+            className="best29-about relative isolate overflow-hidden scroll-mt-24 rounded-2xl border bg-card p-6 text-sm leading-relaxed text-foreground shadow-card"
           >
-            <h2 id="about-best29" className="text-lg font-semibold text-foreground">About BEST29</h2>
-            <div className="crimson-rule mt-3 w-16" />
+            <h2 id="about-best29" className="flex items-center gap-3 font-sans text-xl font-bold text-brand"><Megaphone className="size-7 text-crimson" />About BEST29</h2>
             <p className="mt-3">
               BEST29 (Best-29) is a community organization of the young generation of Miazi Bari in Feni, Bangladesh.
               Guided by our motto "We for Tomorrow", members work together on community activities, social welfare and
@@ -305,6 +288,7 @@ function PortalPage() {
                 </p>
               </div>
             </div>
+            <p className="mb-3 text-xs text-muted-foreground">{roster.length} registered · {submittedCount} submitted</p>
             <div className="max-w-2xl">
               {doneName ? (
                 <SuccessCard onBack={() => setDoneName(null)} />
@@ -345,24 +329,26 @@ function ActionCard({
   icon,
   title,
   text,
+  tone,
   render,
 }: {
   icon: ReactNode;
+  tone: "members" | "admin" | "facebook";
   title: string;
   text: string;
   render: (className: string, body: ReactNode) => ReactNode;
 }) {
   const cls =
-    "group flex min-h-24 items-center gap-4 rounded-2xl border bg-card p-5 shadow-card transition-all hover:-translate-y-0.5 hover:border-crimson/40";
+    cn("best29-action group flex min-h-28 items-center gap-3 rounded-3xl border p-4 shadow-card transition-all hover:-translate-y-0.5 hover:border-primary/40", `best29-action-${tone}`);
   return render(
     cls,
     <>
-      <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-brand text-brand-foreground">{icon}</span>
+      <span className="best29-action-icon grid size-12 shrink-0 place-items-center rounded-full">{icon}</span>
       <span className="min-w-0 flex-1">
-        <span className="block font-semibold text-foreground">{title}</span>
+        <span className="block text-sm font-bold text-brand">{title}</span>
         <span className="mt-0.5 block text-xs text-muted-foreground">{text}</span>
       </span>
-      <ChevronRight className="size-5 shrink-0 text-crimson transition-transform group-hover:translate-x-0.5" />
+      <ChevronRight className="best29-action-arrow size-6 shrink-0 rounded-full p-1 transition-transform group-hover:translate-x-0.5" />
     </>,
   );
 }

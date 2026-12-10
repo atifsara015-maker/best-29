@@ -18,4 +18,4 @@
 - [ ] Google Search Console verification tag — waiting for user to paste the tag
 
 - [x] Refresh homepage with sidebar, banner, three action cards and About; desktop/mobile navigation and existing search verified.
-- [ ] Compare top reference design — waiting for the reference image upload.
+- [x] Match supplied reference banner, sidebar and tinted cards; desktop/mobile rendering and existing navigation verified.

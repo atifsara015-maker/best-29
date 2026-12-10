@@ -217,3 +217,19 @@
     transition: none;
   }
 }
+
+/* Homepage reference styling, scoped to keep other portal screens unchanged. */
+.best29-reference-banner {
+  background: radial-gradient(ellipse at 50% 0%, var(--card) 0%, transparent 70%), linear-gradient(120deg, var(--secondary), var(--background), var(--secondary));
+  min-height: 250px;
+}
+.best29-ribbon { position: absolute; z-index: -1; width: 240px; height: 140px; border-radius: 50%; background: var(--crimson); border: 12px solid var(--brand); outline: 5px solid var(--background); }
+.best29-ribbon-top { top: -92px; left: -65px; transform: rotate(-30deg); }
+.best29-ribbon-bottom { top: -92px; right: -85px; transform: rotate(30deg); }
+.best29-anniversary { color: var(--crimson); text-shadow: 3px 3px 0 var(--brand); }
+.best29-action-members { background: color-mix(in oklch, var(--crimson) 12%, var(--card)); --action-color: var(--crimson); }
+.best29-action-admin { background: oklch(0.94 0.03 270); --action-color: var(--brand); }
+.best29-action-facebook { background: oklch(0.95 0.03 300); --action-color: var(--primary); }
+.best29-action-icon { color: var(--action-color); background: color-mix(in oklch, var(--card) 45%, transparent); }
+.best29-action-arrow { background: var(--action-color); color: var(--primary-foreground); }
+.best29-about::after { content: ""; position: absolute; z-index: -1; pointer-events: none; right: -70px; bottom: -125px; width: 260px; height: 170px; border-radius: 50%; background: var(--crimson); border: 14px solid var(--brand); outline: 8px solid var(--secondary); transform: rotate(-25deg); opacity: 0.15; }
